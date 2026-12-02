@@ -548,14 +548,14 @@ function company_controller_get_list(): void
     */
 
     $page =
-        request_query_int(
+        request_get_int(
             'page',
             1
         );
 
 
     $limit =
-        request_query_int(
+        request_get_int(
             'limit',
             20
         );
@@ -665,14 +665,14 @@ function company_controller_search(): void
 
 
     $page =
-        request_query_int(
+        request_get_int(
             'page',
             1
         );
 
 
     $limit =
-        request_query_int(
+        request_get_int(
             'limit',
             20
         );

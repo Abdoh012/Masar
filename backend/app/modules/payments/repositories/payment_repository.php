@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Payment Repository
@@ -473,7 +474,7 @@ class PaymentRepository
             !isset($data['paid_at'])
         ) {
             $data['paid_at'] =
-                date('Y-m-d H:i:s');
+                date_now();
         }
 
         return $this->update(

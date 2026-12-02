@@ -6,6 +6,13 @@
  * Centralized protection for high-risk auth flows.
  */
 
+require_once __DIR__ . '/../../config/constants.php';
+require_once __DIR__ . '/messages.php';
+require_once __DIR__ . '/../../core/helpers/env.php';
+require_once __DIR__ . '/../../core/auth/password.php';
+require_once __DIR__ . '/../../core/http/request.php';
+require_once __DIR__ . '/../../core/http/response.php';
+
 function security_rate_limit_directory(): string
 {
     $dir = __DIR__ . '/../../../storage/cache/security';
@@ -31,8 +38,8 @@ function security_check_rate_limit(
     int $max_requests = 5,
     int $window_seconds = 900
 ): array {
-    $environment = strtolower(trim((string) (getenv('APP_ENV') ?: 'production')));
-    $rate_limit_enabled = filter_var(getenv('RATE_LIMIT_ENABLED') ?: 'true', FILTER_VALIDATE_BOOLEAN);
+    $environment = strtolower(trim((string) env('APP_ENV', 'production')));
+    $rate_limit_enabled = filter_var(env('RATE_LIMIT_ENABLED', 'true'), FILTER_VALIDATE_BOOLEAN);
 
     if (!$rate_limit_enabled && $environment !== 'production') {
         return [
@@ -160,7 +167,7 @@ function security_check_rate_limit_tier(
 function security_sensitive_admin_actions(): array
 {
     return [
-        'user_status_change',
+        AUTH_REASON_USER_STATUS_CHANGE,
         'user_delete',
         'company_approval',
         'company_status_change',
@@ -206,11 +213,11 @@ function security_require_admin_reauth(?array $user, array $context = [], string
         throw new RuntimeException('Sensitive admin action requires a valid session.');
     }
 
-    if (!function_exists('password_verify')) {
+    if (!function_exists('password_verify_value')) {
         return;
     }
 
-    if (!password_verify($password, $account['password_hash'])) {
+    if (!password_verify_value($password, $account['password_hash'])) {
         if (function_exists('response_forbidden')) {
             response_forbidden('Re-authentication failed.');
         }
@@ -272,28 +279,28 @@ function security_password_strength_errors(string $password): array
     $errors = [];
 
     if ($password === '') {
-        $errors[] = 'Password is required.';
+        $errors[] = app_message('password.required');
         return $errors;
     }
 
     if (strlen($password) < 12) {
-        $errors[] = 'Password must be at least 12 characters long.';
+        $errors[] = app_message('password.min_length');
     }
 
     if (!preg_match('/[a-z]/', $password)) {
-        $errors[] = 'Password must contain at least one lowercase letter.';
+        $errors[] = app_message('password.lowercase');
     }
 
     if (!preg_match('/[A-Z]/', $password)) {
-        $errors[] = 'Password must contain at least one uppercase letter.';
+        $errors[] = app_message('password.uppercase');
     }
 
     if (!preg_match('/\d/', $password)) {
-        $errors[] = 'Password must contain at least one number.';
+        $errors[] = app_message('password.number');
     }
 
     if (!preg_match('/[^A-Za-z0-9]/', $password)) {
-        $errors[] = 'Password must contain at least one special character.';
+        $errors[] = app_message('password.special');
     }
 
     return $errors;
@@ -311,7 +318,10 @@ function security_apply_http_headers(): void
         header('Pragma: no-cache');
         header('Expires: 0');
 
-        if (!empty($_SERVER['HTTPS']) || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')) {
+        $forwarded_proto = strtolower(trim((string) (request_header('X-Forwarded-Proto') ?? '')));
+        $request_scheme = strtolower((string) parse_url(request_base_url(), PHP_URL_SCHEME));
+
+        if ($request_scheme === 'https' || $forwarded_proto === 'https') {
             header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
         }
     }

@@ -22,40 +22,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/config/database.php';
 require_once __DIR__ . '/../../app/core/database/connection.php';
-
-if (!defined('NOTIFICATION_APPLICATION_ACCEPTED')) {
-    define('NOTIFICATION_APPLICATION_ACCEPTED', 'application_accepted');
-}
-if (!defined('NOTIFICATION_APPLICATION_REJECTED')) {
-    define('NOTIFICATION_APPLICATION_REJECTED', 'application_rejected');
-}
-if (!defined('NOTIFICATION_APPLICATION_WITHDRAWN')) {
-    define('NOTIFICATION_APPLICATION_WITHDRAWN', 'application_withdrawn');
-}
-if (!defined('NOTIFICATION_TRAINING_CLOSED')) {
-    define('NOTIFICATION_TRAINING_CLOSED', 'training_closed');
-}
-if (!defined('NOTIFICATION_TRAINING_UPDATED')) {
-    define('NOTIFICATION_TRAINING_UPDATED', 'training_updated');
-}
-if (!defined('NOTIFICATION_NEW_MESSAGE')) {
-    define('NOTIFICATION_NEW_MESSAGE', 'new_message');
-}
-if (!defined('NOTIFICATION_CERTIFICATE_REQUESTED')) {
-    define('NOTIFICATION_CERTIFICATE_REQUESTED', 'certificate_requested');
-}
-if (!defined('NOTIFICATION_CERTIFICATE_APPROVED')) {
-    define('NOTIFICATION_CERTIFICATE_APPROVED', 'certificate_approved');
-}
-if (!defined('NOTIFICATION_CERTIFICATE_REJECTED')) {
-    define('NOTIFICATION_CERTIFICATE_REJECTED', 'certificate_rejected');
-}
-if (!defined('NOTIFICATION_CERTIFICATE_REVOKED')) {
-    define('NOTIFICATION_CERTIFICATE_REVOKED', 'certificate_revoked');
-}
-if (!defined('NOTIFICATION_TRIAL_EXPIRING')) {
-    define('NOTIFICATION_TRIAL_EXPIRING', 'trial_expiring');
-}
+require_once __DIR__ . '/../../app/config/constants.php';
 
 const DEMO_PASSWORD_STUDENT = 'Student@Masar2026';
 const DEMO_PASSWORD_COMPANY = 'Company@Masar2026';

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../../core/database/transaction.php';
+require_once __DIR__ . '/../../../core/database/query.php';
 
 /**
  * MASAR - Certificate Appeal Repository
@@ -465,7 +467,7 @@ function certificate_appeal_repository_create(
     );
 
     $id =
-        (int) $db->lastInsertId();
+        (int) db_last_insert_id();
 
     if ($id <= 0) {
         return null;
@@ -876,7 +878,7 @@ function certificate_appeal_repository_approve(
 
     try {
 
-        $db->beginTransaction();
+        db_begin_transaction();
 
 
         /*
@@ -904,7 +906,7 @@ function certificate_appeal_repository_approve(
             );
 
         if (!$appeal) {
-            $db->rollBack();
+            db_rollback();
             return false;
         }
 
@@ -929,7 +931,7 @@ function certificate_appeal_repository_approve(
                 true
             )
         ) {
-            $db->rollBack();
+            db_rollback();
             return false;
         }
 
@@ -1063,14 +1065,14 @@ function certificate_appeal_repository_approve(
         }
 
 
-        $db->commit();
+        db_commit();
 
         return true;
 
     } catch (Throwable $e) {
 
         if ($db->inTransaction()) {
-            $db->rollBack();
+            db_rollback();
         }
 
         return false;

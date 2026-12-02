@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Certificate Appeal Service
@@ -665,7 +666,7 @@ function certificate_appeal_service_withdraw(
                 [
                     'status' => 'withdrawn',
                     'withdrawn_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ]
             );
     }
@@ -768,7 +769,7 @@ function certificate_appeal_service_cancel(
                     'reviewed_by' =>
                         certificate_appeal_service_user_id($user),
                     'reviewed_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ]
             );
     }
@@ -892,7 +893,7 @@ function certificate_appeal_service_review(
                     'reviewed_by' =>
                         certificate_appeal_service_user_id($user),
                     'reviewed_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ]
             );
 
@@ -907,7 +908,7 @@ function certificate_appeal_service_review(
                     'reviewed_by' =>
                         certificate_appeal_service_user_id($user),
                     'reviewed_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ]
             );
     }
@@ -1036,7 +1037,7 @@ function certificate_appeal_service_approve(
                     'reviewed_by' =>
                         certificate_appeal_service_user_id($user),
                     'reviewed_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ]
             );
 
@@ -1051,7 +1052,7 @@ function certificate_appeal_service_approve(
                     'reviewed_by' =>
                         certificate_appeal_service_user_id($user),
                     'reviewed_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ]
             );
     }
@@ -1185,7 +1186,7 @@ function certificate_appeal_service_reject(
                     'reviewed_by' =>
                         certificate_appeal_service_user_id($user),
                     'reviewed_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ]
             );
 
@@ -1200,7 +1201,7 @@ function certificate_appeal_service_reject(
                     'reviewed_by' =>
                         certificate_appeal_service_user_id($user),
                     'reviewed_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ]
             );
     }

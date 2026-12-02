@@ -8,8 +8,12 @@
  */
 
 declare(strict_types=1);
+require_once __DIR__ . '/../app/core/helpers/date.php';
 
+require_once __DIR__ . '/../app/core/database/query.php';
+require_once __DIR__ . '/../app/core/database/transaction.php';
 require_once __DIR__ . '/../app/core/database/connection.php';
+require_once __DIR__ . '/../app/config/constants.php';
 
 function send_expiry_notifications(PDO $pdo): int
 {
@@ -98,7 +102,7 @@ function send_expiry_notifications(PDO $pdo): int
         foreach ($students as $student) {
             $notifications[] = [
                 'user_id' => (int) $student['user_id'],
-                'type' => 'training_expiry',
+                'type' => NOTIFICATION_TRAINING_EXPIRY,
                 'title' => 'Training opportunity is expiring soon',
                 'body' =>
                     'The training opportunity "' .
@@ -146,7 +150,7 @@ function send_expiry_notifications(PDO $pdo): int
     foreach ($sessions as $session) {
         $notifications[] = [
             'user_id' => (int) $session['user_id'],
-            'type' => 'session_expiry',
+            'type' => NOTIFICATION_SESSION_EXPIRY,
             'title' => 'Training session is ending soon',
             'body' =>
                 'Your training session "' .
@@ -190,28 +194,28 @@ function send_expiry_notifications(PDO $pdo): int
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     try {
         $pdo = get_database_connection();
-        $pdo->beginTransaction();
+        db_begin_transaction();
 
         $sentCount = send_expiry_notifications($pdo);
 
-        $pdo->commit();
+        db_commit();
 
         echo sprintf(
             "[%s] Sent %d expiry notification(s).%s",
-            date('Y-m-d H:i:s'),
+            date_now(),
             $sentCount,
             PHP_EOL
         );
     } catch (Throwable $exception) {
         if (isset($pdo) && $pdo->inTransaction()) {
-            $pdo->rollBack();
+            db_rollback();
         }
 
         fwrite(
             STDERR,
             sprintf(
                 "[%s] Failed to send expiry notifications: %s%s",
-                date('Y-m-d H:i:s'),
+                date_now(),
                 $exception->getMessage(),
                 PHP_EOL
             )

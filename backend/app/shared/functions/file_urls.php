@@ -10,6 +10,7 @@
  */
 
 require_once __DIR__ . '/../../core/http/request.php';
+require_once __DIR__ . '/../../core/helpers/env.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -31,7 +32,7 @@ function file_public_url( int $file_id ): ?string
         return null;
     }
 
-    $base = rtrim( (string) ( getenv('APP_URL') ?: request_base_url() ), '/' );
+    $base = rtrim( (string) env('APP_URL', (string) request_base_url() ), '/' );
 
     return $base . '/api/v1/files/' . $file_id . '?download=true';
 }
@@ -59,7 +60,7 @@ function file_public_url( int $file_id ): ?string
 
 function file_signed_url_secret(): string
 {
-    $secret = getenv( 'JWT_SECRET' );
+    $secret = (string) env('JWT_SECRET', '');
 
     if ( !is_string( $secret ) || trim( $secret ) === '' ) {
         $secret = 'change_this_to_a_long_random_secret';
@@ -86,7 +87,7 @@ function file_signed_url( int $file_id, ?int $expires_at = null ): ?string
     $ttl = defined( 'FILE_SIGNED_URL_TTL' ) ? (int) FILE_SIGNED_URL_TTL : 3600;
     $expires_at = $expires_at ?? ( time() + $ttl );
 
-    $base = rtrim( (string) ( getenv( 'APP_URL' ) ?: request_base_url() ), '/' );
+    $base = rtrim( (string) env('APP_URL', (string) request_base_url() ), '/' );
 
     return $base
         . '/api/v1/files/' . $file_id

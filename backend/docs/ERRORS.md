@@ -7,8 +7,7 @@
 ## Response envelope
 
 Every JSON response uses one envelope, produced by `response_json()`
-(`app/core/http/response.php`; `app/core/helpers/response.php` provides
-additional helpers):
+(`app/core/http/response.php` — the HTTP Core response module):
 
 ```json
 {

@@ -39,6 +39,11 @@ require_once
     '/core/http/request.php';
 
 
+require_once
+    $base_path .
+    '/core/http/response.php';
+
+
 $service_file =
     __DIR__ .
     '/../services/notification_service.php';
@@ -56,69 +61,6 @@ if (file_exists($service_file)) {
 
 if (file_exists($validator_file)) {
     require_once $validator_file;
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Request Helpers
-|--------------------------------------------------------------------------
-*/
-
-function notification_controller_request_method(): string
-{
-    return strtoupper(
-        $_SERVER['REQUEST_METHOD']
-        ?? 'GET'
-    );
-}
-
-
-function notification_controller_input(): array
-{
-    $content_type =
-        strtolower(
-            $_SERVER['CONTENT_TYPE']
-            ?? ''
-        );
-
-
-    if (
-        str_contains(
-            $content_type,
-            'application/json'
-        )
-    ) {
-
-        $raw =
-            file_get_contents(
-                'php://input'
-            );
-
-
-        if (
-            $raw === false ||
-            trim($raw) === ''
-        ) {
-            return [];
-        }
-
-
-        $decoded =
-            json_decode(
-                $raw,
-                true
-            );
-
-
-        return
-            is_array($decoded)
-                ? $decoded
-                : [];
-    }
-
-
-    return $_POST;
 }
 
 
@@ -244,40 +186,21 @@ function notification_controller_send(
         );
 
 
-    http_response_code(
-        $status
+    if ($status >= 200 && $status < 300) {
+
+        response_success(
+            $response['data'] ?? null,
+            $response['message'] ?? '',
+            $status
+        );
+    }
+
+
+    response_error(
+        $response['message'] ?? '',
+        $status,
+        $response['errors'] ?? []
     );
-
-
-    header(
-        'Content-Type: application/json; charset=utf-8'
-    );
-
-
-    echo json_encode(
-        [
-            'success' =>
-                $response['success']
-                ?? false,
-
-            'message' =>
-                $response['message']
-                ?? '',
-
-            'data' =>
-                $response['data']
-                ?? null,
-
-            'errors' =>
-                $response['errors']
-                ?? []
-        ],
-        JSON_UNESCAPED_UNICODE |
-        JSON_UNESCAPED_SLASHES
-    );
-
-
-    exit;
 }
 
 
@@ -353,7 +276,7 @@ function notification_controller_index(): array
 
 
     $input =
-        notification_controller_input();
+        request_input();
 
 
     $filters =
@@ -1309,7 +1232,7 @@ function notification_controller_handle(
 ): array {
 
     $method =
-        notification_controller_request_method();
+        request_method();
 
 
     $action =
@@ -1494,23 +1417,22 @@ if (
 ) {
 
     $action =
-        $_GET['action']
-        ?? $_POST['action']
+        request_get('action')
+        ?? request_input('action')
         ?? 'index';
 
 
-    $notification_id =
-        isset(
-            $_GET['id']
-        )
-            ? (int) $_GET['id']
-            : (
-                isset(
-                    $_POST['id']
-                )
-                    ? (int) $_POST['id']
-                    : null
-            );
+    $notification_id = request_get('id');
+
+
+    if ($notification_id === null) {
+        $notification_id = request_input('id');
+    }
+
+
+    if ($notification_id !== null) {
+        $notification_id = (int) $notification_id;
+    }
 
 
     $response =

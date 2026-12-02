@@ -7,11 +7,6 @@
  */
 
 
-if (!defined('CONVERSATION_PAGE_DEFAULT_LIMIT')) {
-    define('CONVERSATION_PAGE_DEFAULT_LIMIT', 20);
-}
-
-
 /*
 |--------------------------------------------------------------------------
 | List Filters

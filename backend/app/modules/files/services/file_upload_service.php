@@ -23,44 +23,33 @@ require_once __DIR__ . '/../repositories/file_repository.php';
 
 function file_upload_service_default_config(): array
 {
+    // Single source of truth: app/config/upload.php
+    $config = require __DIR__ . '/../../../config/upload.php';
+
     return [
         'storage_path' =>
-            dirname(
-                __DIR__,
-                3
-            ) . '/storage/uploads',
+            (string) (
+                $config['storage_path']
+                ?? dirname(__DIR__, 3) . '/storage/uploads'
+            ),
 
         'max_size' =>
-            10 * 1024 * 1024,
+            (int) (
+                $config['max_size']
+                ?? 10 * 1024 * 1024
+            ),
 
-        'allowed_extensions' => [
-            'jpg',
-            'jpeg',
-            'png',
-            'gif',
-            'webp',
-            'pdf',
-            'doc',
-            'docx',
-            'xls',
-            'xlsx',
-            'txt',
-            'zip'
-        ],
+        'allowed_extensions' =>
+            (array) (
+                $config['allowed_extensions']
+                ?? []
+            ),
 
-        'allowed_mimes' => [
-            'image/jpeg',
-            'image/png',
-            'image/gif',
-            'image/webp',
-            'application/pdf',
-            'application/msword',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'application/vnd.ms-excel',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'text/plain',
-            'application/zip'
-        ]
+        'allowed_mimes' =>
+            (array) (
+                $config['allowed_mimes']
+                ?? []
+            ),
     ];
 }
 

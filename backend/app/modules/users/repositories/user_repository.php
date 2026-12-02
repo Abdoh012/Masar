@@ -148,6 +148,8 @@ function user_repository_clear_email_verified_at( int $user_id ): bool {
     return true;
 }
 
+require_once __DIR__ . '/../../../core/helpers/validation.php';
+
 function user_repository_update( int $user_id, array $data ): bool {
 
     if (empty($data)) {
@@ -163,7 +165,7 @@ function user_repository_update( int $user_id, array $data ): bool {
     foreach ($allowed_fields as $field) {
         if ( array_key_exists( $field, $data ) ) {
             // Validate that data doesn't contain null values unexpectedly
-            if ( $data[$field] === null || (is_string($data[$field]) && trim($data[$field]) === '') ) {
+            if ( has_missing_fields( $data, [ $field ] ) ) {
                 return false;
             }
             $fields[] = $field . ' = ?';
@@ -204,7 +206,7 @@ function user_repository_deactivate( int $user_id ): bool {
     
     $sql = " UPDATE users SET status = 'deleted', updated_at = NOW() WHERE id = ? LIMIT 1 ";
     $statement = db_execute( $sql, [$user_id] );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 function user_repository_update_status( int $user_id, string $status ): bool {
@@ -229,7 +231,7 @@ function user_repository_update_status( int $user_id, string $status ): bool {
     $sql = " UPDATE users SET status = ?, updated_at = NOW() WHERE id = ? LIMIT 1 ";
 
     $statement = db_execute( $sql, [ $status, $user_id ] );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 function user_repository_count( ?string $role = null, ?string $status = null ): int {

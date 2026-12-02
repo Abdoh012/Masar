@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 /**
  * MASAR - Certificate Service
  *
@@ -468,7 +469,7 @@ function certificate_service_present(
             ?? null;
     }
 
-    if ($status === 'pending') {
+    if ($status === CERTIFICATE_STATUS_PENDING) {
 
         $presented['requested_at'] =
             $certificate['requested_at']
@@ -476,7 +477,7 @@ function certificate_service_present(
             ?? null;
     }
 
-    if ($status === 'revoked') {
+    if ($status === CERTIFICATE_STATUS_REVOKED) {
 
         /*
          * A revoked certificate keeps its history: the original (stable)
@@ -502,7 +503,7 @@ function certificate_service_present(
             ?? null;
     }
 
-    if ($status === 'rejected') {
+    if ($status === CERTIFICATE_STATUS_REJECTED) {
 
         $presented['rejection_reason'] =
             $certificate['rejection_reason']
@@ -1361,7 +1362,7 @@ function certificate_service_confirm(
             )
         );
 
-    if ($status !== 'pending') {
+    if ($status !== CERTIFICATE_STATUS_PENDING) {
         return certificate_service_error(
             'Only pending certificates can be confirmed.',
             [],
@@ -2057,7 +2058,7 @@ function certificate_service_revoke(
             )
         );
 
-    if ($status === 'revoked') {
+    if ($status === CERTIFICATE_STATUS_REVOKED) {
         return certificate_service_error(
             'Certificate is already revoked.',
             [],
@@ -2112,7 +2113,7 @@ function certificate_service_revoke(
                     'status' => 'revoked',
                     'revocation_reason' => $reason,
                     'revoked_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ]
             );
     }

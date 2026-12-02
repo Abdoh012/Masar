@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../core/database/query.php';
 
 /**
  * MASAR - Notification Repository
@@ -798,7 +799,7 @@ class NotificationRepository
 
             $id =
                 (int)
-                $db->lastInsertId();
+                db_last_insert_id();
 
 
             if ($id <= 0) {

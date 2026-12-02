@@ -1,6 +1,7 @@
 <?php
 
-require_once __DIR__ . '/../app/config/app.php';
+require_once __DIR__ . '/../app/shared/functions/app_config.php';
+$app_config = app_load_config();
 require_once __DIR__ . '/../app/config/constants.php';
 require_once __DIR__ . '/../app/core/http/request.php';
 require_once __DIR__ . '/../app/core/http/response.php';

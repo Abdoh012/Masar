@@ -8,7 +8,10 @@
  */
 
 declare(strict_types=1);
+require_once __DIR__ . '/../app/core/helpers/date.php';
 
+require_once __DIR__ . '/../app/core/database/query.php';
+require_once __DIR__ . '/../app/core/database/transaction.php';
 require_once __DIR__ . '/../app/core/database/connection.php';
 
 function expire_trial_periods(PDO $pdo): int
@@ -28,7 +31,7 @@ function expire_trial_periods(PDO $pdo): int
     $statement = $pdo->prepare($sql);
     $statement->execute();
 
-    return $statement->rowCount();
+    return db_row_count($statement);
 }
 
 /*
@@ -40,28 +43,28 @@ function expire_trial_periods(PDO $pdo): int
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     try {
         $pdo = get_database_connection();
-        $pdo->beginTransaction();
+        db_begin_transaction();
 
         $expiredCount = expire_trial_periods($pdo);
 
-        $pdo->commit();
+        db_commit();
 
         echo sprintf(
             "[%s] Expired %d trial period(s).%s",
-            date('Y-m-d H:i:s'),
+            date_now(),
             $expiredCount,
             PHP_EOL
         );
     } catch (Throwable $exception) {
         if (isset($pdo) && $pdo->inTransaction()) {
-            $pdo->rollBack();
+            db_rollback();
         }
 
         fwrite(
             STDERR,
             sprintf(
                 "[%s] Failed to expire trial periods: %s%s",
-                date('Y-m-d H:i:s'),
+                date_now(),
                 $exception->getMessage(),
                 PHP_EOL
             )

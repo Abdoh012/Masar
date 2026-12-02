@@ -61,31 +61,11 @@ function certificate_controller_current_user(): ?array
 
 function certificate_controller_input(): array
 {
-    if (function_exists('request_input')) {
-        $data = request_input();
+    $data = request_input();
 
-        return is_array($data)
-            ? $data
-            : [];
-    }
-
-    if (function_exists('request_all')) {
-        $data = request_all();
-
-        return is_array($data)
-            ? $data
-            : [];
-    }
-
-    if (function_exists('request_json')) {
-        $data = request_json();
-
-        return is_array($data)
-            ? $data
-            : [];
-    }
-
-    return $_POST ?? [];
+    return is_array($data)
+        ? $data
+        : [];
 }
 
 
@@ -100,31 +80,7 @@ function certificate_controller_parameter(
     mixed $default = null
 ): mixed {
 
-    if (function_exists('request_route')) {
-        $value = request_route($name);
-
-        if ($value !== null) {
-            return $value;
-        }
-    }
-
-    if (function_exists('request_get')) {
-        $value = request_get($name, $default);
-
-        if ($value !== null) {
-            return $value;
-        }
-    }
-
-    if (
-        isset($_GET[$name])
-        &&
-        $_GET[$name] !== ''
-    ) {
-        return $_GET[$name];
-    }
-
-    return $default;
+    return request_route($name) ?? request_get($name, $default);
 }
 
 
@@ -173,21 +129,11 @@ function certificate_controller_success(
     int $status = 200
 ): mixed {
 
-    if (function_exists('response_json')) {
-        return response_json(
-            $data,
-            $status,
-            $message
-        );
-    }
-
-    http_response_code($status);
-
-    return [
-        'success' => true,
-        'message' => $message,
-        'data'    => $data
-    ];
+    return response_success(
+        $data,
+        $message,
+        $status
+    );
 }
 
 
@@ -197,22 +143,11 @@ function certificate_controller_error(
     int $status = 400
 ): mixed {
 
-    if (function_exists('response_json')) {
-        return response_json(
-            null,
-            $status,
-            $message,
-            $errors
-        );
-    }
-
-    http_response_code($status);
-
-    return [
-        'success' => false,
-        'message' => $message,
-        'errors'  => $errors
-    ];
+    return response_error(
+        $message,
+        $status,
+        $errors
+    );
 }
 
 

@@ -25,6 +25,8 @@
 
 require_once __DIR__ . '/../services/message_service.php';
 require_once __DIR__ . '/../validators/message_validator.php';
+require_once __DIR__ . '/../../../core/http/request.php';
+require_once __DIR__ . '/../../../core/http/response.php';
 
 
 /*
@@ -35,83 +37,11 @@ require_once __DIR__ . '/../validators/message_validator.php';
 
 function message_controller_request_data(): array
 {
-    $data = [];
+    $data = request_input();
 
-    if (
-        isset($_POST)
-        &&
-        is_array($_POST)
-    ) {
-        $data = $_POST;
-    }
-
-    /*
-     * Support JSON requests.
-     */
-
-    $content_type =
-        $_SERVER['CONTENT_TYPE']
-        ?? '';
-
-    if (
-        stripos(
-            $content_type,
-            'application/json'
-        ) !== false
-    ) {
-
-        $raw =
-            file_get_contents(
-                'php://input'
-            );
-
-        if (
-            $raw !== false
-            &&
-            trim($raw) !== ''
-        ) {
-
-            $json =
-                json_decode(
-                    $raw,
-                    true
-                );
-
-            if (
-                is_array($json)
-            ) {
-
-                $data =
-                    array_merge(
-                        $data,
-                        $json
-                    );
-            }
-        }
-    }
-
-    return $data;
-}
-
-
-function message_controller_response(
-    array $data,
-    int $status = 200
-): void {
-
-    http_response_code($status);
-
-    header(
-        'Content-Type: application/json; charset=utf-8'
-    );
-
-    echo json_encode(
-        $data,
-        JSON_UNESCAPED_UNICODE |
-        JSON_UNESCAPED_SLASHES
-    );
-
-    exit;
+    return is_array($data)
+        ? $data
+        : [];
 }
 
 
@@ -121,14 +51,7 @@ function message_controller_success(
     int $status = 200
 ): void {
 
-    message_controller_response(
-        [
-            'success' => true,
-            'message' => $message,
-            'data'    => $data
-        ],
-        $status
-    );
+    response_success($data, $message, $status);
 }
 
 
@@ -138,14 +61,7 @@ function message_controller_error(
     array $errors = []
 ): void {
 
-    message_controller_response(
-        [
-            'success' => false,
-            'message' => $message,
-            'errors'  => $errors
-        ],
-        $status
-    );
+    response_error($message, $status, $errors);
 }
 
 

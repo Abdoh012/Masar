@@ -11,6 +11,8 @@
  * and a matching plain-text alternative.
  */
 
+require_once __DIR__ . '/../../core/helpers/env.php';
+
 /*
 |--------------------------------------------------------------------------
 | Escape HTML
@@ -53,7 +55,7 @@ function email_template_url(
 
 function email_template_app_url(): string {
     return rtrim(
-        (string) (getenv('APP_URL') ?: 'http://localhost'),
+        (string) env('APP_URL', 'http://localhost'),
         '/'
     );
 }

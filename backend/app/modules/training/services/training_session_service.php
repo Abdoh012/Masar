@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Training Session Service
@@ -2146,7 +2147,7 @@ function training_session_service_validate_data(
                     $trial_start =
                         isset($data['session_date'])
                             ? $data['session_date']
-                            : date('Y-m-d');
+                            : date_today();
 
                     if (!empty($errors)) {
 

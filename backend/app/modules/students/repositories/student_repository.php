@@ -253,7 +253,7 @@ function student_repository_update( int $student_id, array $data ): bool{
 function student_repository_delete( int $student_id ): bool {
     $sql = " DELETE FROM students WHERE id = ? LIMIT 1 ";
     $statement = db_execute( $sql, [$student_id] );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 function student_repository_exists( int $student_id ): bool {

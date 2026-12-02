@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 require_once __DIR__ . '/../../../shared/functions/security.php';
 require_once __DIR__ . '/../../../shared/functions/audit.php';
@@ -292,7 +293,7 @@ class CompanyAdminService
     ): mixed {
         return $this->processApproval(
             $companyId,
-            'approved',
+            COMPANY_STATUS_APPROVED,
             $note,
             $context
         );
@@ -314,7 +315,7 @@ class CompanyAdminService
 
         return $this->processApproval(
             $companyId,
-            'rejected',
+            COMPANY_STATUS_REJECTED,
             $reason,
             $context
         );
@@ -329,7 +330,7 @@ class CompanyAdminService
     ): mixed {
         return $this->processApproval(
             $companyId,
-            'pending',
+            COMPANY_STATUS_PENDING,
             '',
             $context
         );
@@ -360,9 +361,9 @@ class CompanyAdminService
             );
 
         $allowedStatuses = [
-            'pending',
-            'approved',
-            'rejected'
+            COMPANY_STATUS_PENDING,
+            COMPANY_STATUS_APPROVED,
+            COMPANY_STATUS_REJECTED
         ];
 
         if (
@@ -433,7 +434,7 @@ class CompanyAdminService
                                 $note,
 
                             'created_at' =>
-                                date('Y-m-d H:i:s')
+                                date_now()
                         ]);
                 }
             }
@@ -1399,7 +1400,7 @@ class CompanyAdminService
                 $metadata,
 
             'created_at' =>
-                date('Y-m-d H:i:s')
+                date_now()
         ];
 
         try {

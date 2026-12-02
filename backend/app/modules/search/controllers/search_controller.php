@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../services/search_service.php';
+require_once __DIR__ . '/../../../core/helpers/validation.php';
+require_once __DIR__ . '/../../../core/helpers/string.php';
 
 function search_controller_success(mixed $data = null, string $message = 'Success.'): array {
     return ['success' => true, 'message' => $message, 'data' => $data];
@@ -48,39 +50,39 @@ function search_controller_trainings(array $request = [], int $user_id = 0): arr
     $allowed_modes = ['onsite', 'remote', 'hybrid'];
     $allowed_sorts = ['newest', 'oldest', 'price_asc', 'price_desc', 'duration_asc', 'duration_desc', 'relevance', 'date', 'created_at', 'updated_at', 'name', 'title'];
 
-    $training_type = strtolower(trim((string) ($request['training_type'] ?? '')));
+    $training_type = string_lower($request['training_type'] ?? '');
     if ($training_type !== '' && !in_array($training_type, $allowed_types, true)) {
         return search_controller_error('Invalid training_type value. Allowed: ' . implode(', ', $allowed_types) . '.', 422);
     }
 
-    $mode = strtolower(trim((string) ($request['mode'] ?? '')));
+    $mode = string_lower($request['mode'] ?? '');
     if ($mode !== '' && !in_array($mode, $allowed_modes, true)) {
         return search_controller_error('Invalid mode value. Allowed: ' . implode(', ', $allowed_modes) . '.', 422);
     }
 
-    $paid_raw = trim((string) ($request['paid'] ?? ''));
+    $paid_raw = string_trim($request['paid'] ?? '');
     if ($paid_raw !== '' && !in_array($paid_raw, ['0', '1'], true)) {
         return search_controller_error('Invalid paid value. Allowed: 0 (free), 1 (paid).', 422);
     }
 
-    $sort = strtolower(trim((string) ($request['sort'] ?? '')));
+    $sort = string_lower($request['sort'] ?? '');
     if ($sort !== '' && !in_array($sort, $allowed_sorts, true)) {
         return search_controller_error('Invalid sort value. Allowed: ' . implode(', ', $allowed_sorts) . '.', 422);
     }
 
     $page_raw = $request['page'] ?? '';
-    if ($page_raw !== '' && (filter_var($page_raw, FILTER_VALIDATE_INT) === false || (int) $page_raw < 1)) {
+    if ($page_raw !== '' && !validation_valid_id($page_raw)) {
         return search_controller_error('Invalid page value. Page must be a positive integer.', 422);
     }
 
     $limit_raw = $request['limit'] ?? '';
-    if ($limit_raw !== '' && (filter_var($limit_raw, FILTER_VALIDATE_INT) === false || (int) $limit_raw < 1 || (int) $limit_raw > 100)) {
+    if ($limit_raw !== '' && (!validation_valid_id($limit_raw) || (int) $limit_raw > 100)) {
         return search_controller_error('Invalid limit value. Limit must be an integer between 1 and 100.', 422);
     }
 
     try {
         $result = search_service_trainings([
-            'query' => trim((string) ($request['q'] ?? $request['query'] ?? $request['search'] ?? '')),
+            'query' => string_trim($request['q'] ?? $request['query'] ?? $request['search'] ?? ''),
             'training_type' => $training_type,
             'mode' => $mode,
             'paid' => $paid_raw === '' ? null : $paid_raw,
@@ -140,13 +142,13 @@ function search_controller_skill_ids(mixed $raw): ?array {
             return null;
         }
 
-        $value = trim((string) $value);
+        $value = string_trim($value);
 
         if ($value === '') {
             continue;
         }
 
-        if (filter_var($value, FILTER_VALIDATE_INT) === false || (int) $value < 1) {
+        if (!validation_valid_id($value)) {
             return null;
         }
 

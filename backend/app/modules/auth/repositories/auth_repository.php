@@ -16,6 +16,7 @@
 
 
 require_once __DIR__ . '/../../../core/database/query.php';
+require_once __DIR__ . '/../../../core/auth/token.php';
 
 function auth_repository_email_exists( string $email ): bool {
     $sql = " SELECT id FROM users WHERE email = ? LIMIT 1 ";

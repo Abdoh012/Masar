@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Training Application Service
@@ -298,7 +299,7 @@ function application_service_create(
         if (
             $existingApp
             &&
-            strtolower($existingApp['status']) !== 'rejected'
+            strtolower($existingApp['status']) !== APPLICATION_STATUS_REJECTED
         ) {
 
             return [
@@ -319,7 +320,7 @@ function application_service_create(
         if (
             $existingApp
             &&
-            strtolower($existingApp['status']) === 'rejected'
+            strtolower($existingApp['status']) === APPLICATION_STATUS_REJECTED
         ) {
 
             $reapplication_id =
@@ -667,7 +668,7 @@ function application_service_create(
                 : null,
 
         'status' =>
-            'pending'
+            USER_STATUS_PENDING
 
     ];
 
@@ -867,8 +868,8 @@ function application_service_enrich_application(
 ): array {
 
     $application['status'] =
-        ($application['status'] ?? '') === 'submitted'
-            ? 'pending'
+        ($application['status'] ?? '') === APPLICATION_STATUS_SUBMITTED
+            ? APPLICATION_STATUS_PENDING
             : ($application['status'] ?? null);
 
     $application['status_message'] =
@@ -1592,8 +1593,8 @@ function application_service_list_student(
 
     foreach ($items as &$item) {
         $item['status'] =
-            ($item['status'] ?? '') === 'submitted'
-                ? 'pending'
+            ($item['status'] ?? '') === APPLICATION_STATUS_SUBMITTED
+                ? APPLICATION_STATUS_PENDING
                 : ($item['status'] ?? null);
     }
     unset($item);
@@ -2816,8 +2817,8 @@ function application_service_list_company(
 
     foreach ($items as &$item) {
         $item['status'] =
-            ($item['status'] ?? '') === 'submitted'
-                ? 'pending'
+            ($item['status'] ?? '') === APPLICATION_STATUS_SUBMITTED
+                ? APPLICATION_STATUS_PENDING
                 : ($item['status'] ?? null);
     }
     unset($item);
@@ -3032,7 +3033,10 @@ function application_service_accept(
     if (
         !in_array(
             $current_status,
-            ['submitted', 'pending'],
+            [
+                APPLICATION_STATUS_SUBMITTED,
+                APPLICATION_STATUS_PENDING,
+            ],
             true
         )
     ) {
@@ -3543,7 +3547,7 @@ function application_service_confirm_payment(
                     'paid',
 
                 'paid_at' =>
-                    date('Y-m-d H:i:s')
+                    date_now()
 
             ];
 
@@ -4482,7 +4486,10 @@ function application_service_reject(
     if (
         !in_array(
             $current_status,
-            ['submitted', 'pending'],
+            [
+                APPLICATION_STATUS_SUBMITTED,
+                APPLICATION_STATUS_PENDING,
+            ],
             true
         )
     ) {
@@ -4788,7 +4795,10 @@ function application_service_withdraw(
     if (
         !in_array(
             $current_status,
-            ['submitted', 'pending'],
+            [
+                APPLICATION_STATUS_SUBMITTED,
+                APPLICATION_STATUS_PENDING,
+            ],
             true
         )
     ) {
@@ -5013,7 +5023,10 @@ function application_service_update(
     if (
         !in_array(
             $current_status,
-            ['submitted', 'pending'],
+            [
+                APPLICATION_STATUS_SUBMITTED,
+                APPLICATION_STATUS_PENDING,
+            ],
             true
         )
     ) {

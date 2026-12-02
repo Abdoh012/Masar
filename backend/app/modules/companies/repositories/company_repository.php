@@ -781,7 +781,7 @@ function company_repository_update(
         $sql,
         $values
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -813,7 +813,7 @@ function company_repository_update_approval_status(
             $company_id
         ]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -838,7 +838,7 @@ function company_repository_delete(
         $sql,
         [$company_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 

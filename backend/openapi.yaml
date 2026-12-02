@@ -1513,6 +1513,45 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '500': { $ref: '#/components/responses/Error' }
 
+  /conversations/{id}:
+    get:
+      tags: [Messaging]
+      summary: Get a single conversation
+      description: >-
+        Requires a Bearer token. Returns the same conversation object that one
+        item of `GET /conversations` carries, for one conversation id, without
+        pagination and without the messages collection.
+
+        The authenticated user must be the conversation's student or its
+        company; the participant relationship is re-checked against the
+        database on every request (the token's role/claims are not trusted as
+        authorization state). A conversation that does not exist is a 404; an
+        existing conversation the user does not participate in is a 403.
+
+        The object includes `student_name`, `company_name`, `company_image`
+        (null when the company has no logo), `training_title`, `unread_count`,
+        `last_message`, `application_status` and `training` (`title`,
+        `starts_at`, `ends_at`), using the same fields, null behavior and date
+        formats as the list endpoint. Message retrieval and pagination remain
+        on `GET /conversations/{id}/messages`.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The conversation, in the same shape as one item of the conversations list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MessagingConversation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/Error' }
+
   /conversations/{id}/messages:
     get:
       tags: [Messaging]
@@ -2272,15 +2311,16 @@ components:
             The conversation's company's profile image as the relative storage
             path stored in companies.company_logo (e.g.
             companies/20260821_a1b2c3d4.png), or null when the company has no
-            logo. Only present on the conversations list endpoint.
+            logo. Present on the conversations list and single-conversation
+            endpoints.
           example: companies/20260821_a1b2c3d4.png
         training_title: { type: string, nullable: true }
         unread_count:
           type: integer
           minimum: 0
           description: >-
-            Messages from the other participant that are not read yet. Only
-            present on the list endpoint.
+            Messages from the other participant that are not read yet. Present
+            on the conversations list and single-conversation endpoints.
           example: 1
         last_message:
           allOf:
@@ -2288,14 +2328,15 @@ components:
           nullable: true
           description: >-
             The conversation's latest message, or null when the conversation
-            has no messages. Only present on the list endpoint.
+            has no messages. Present on the conversations list and
+            single-conversation endpoints.
         application_status:
           type: string
           nullable: true
           description: >-
             Status of the linked training application, read live from the
-            database (e.g. accepted, submitted, rejected, withdrawn). Only
-            present on the list endpoint.
+            database (e.g. accepted, submitted, rejected, withdrawn). Present
+            on the conversations list and single-conversation endpoints.
           example: accepted
         training:
           allOf:
@@ -2304,18 +2345,26 @@ components:
           description: >-
             The linked training listing (title, starts_at, ends_at), or null
             when no training listing is linked. Dates are null when the
-            listing has none. Only present on the list endpoint.
+            listing has none. Present on the conversations list and
+            single-conversation endpoints.
     MessagingLastMessage:
       type: object
       description: >-
         A conversation's latest message preview. The latest message is the
-        newest by created_at then id; `body` is the full message body.
-      required: [id, body, sender_user_id, created_at]
+        newest by created_at then id; `body` is the full message body. `is_own`
+        uses the same authenticated-user comparison as a full message.
+      required: [id, body, sender_user_id, created_at, is_own]
       properties:
         id: { type: integer, format: int64, example: 1108 }
         body: { type: string, maxLength: 5000, example: 'Just bring your laptop and any portfolio pieces you mentioned.' }
         sender_user_id: { type: integer, format: int64, example: 100568 }
         created_at: { type: string, example: '2026-08-17 11:00:00' }
+        is_own:
+          type: boolean
+          description: >-
+            True when the previewed message was sent by the authenticated user,
+            false otherwise. Always a boolean.
+          example: false
     MessagingTraining:
       type: object
       description: >-
@@ -2377,14 +2426,25 @@ components:
               example: company-logo-test/data.png
     MessagingMessage:
       type: object
-      description: A stored message. `sender_id` is an alias of `sender_user_id`.
-      required: [id, conversation_id, sender_user_id, body, is_read, created_at]
+      description: >-
+        A stored message. `sender_id` is an alias of `sender_user_id`.
+        `is_own` is calculated by the backend from the authenticated user and
+        the stored sender, never from client input.
+      required: [id, conversation_id, sender_user_id, body, is_read, created_at, is_own]
       properties:
         id: { type: integer, format: int64, example: 1104 }
         conversation_id: { type: integer, format: int64, example: 225 }
         sender_user_id: { type: integer, format: int64, example: 100568 }
         body: { type: string, maxLength: 5000 }
         is_read: { type: integer, enum: [0, 1], example: 1 }
+        is_own:
+          type: boolean
+          description: >-
+            True when this message was sent by the authenticated user, false
+            otherwise. Calculated from the stored sender id and the
+            authenticated user id; it is always a boolean and is present on
+            every message object, including initial and paginated pages.
+          example: false
         is_edited:
           type: integer
           enum: [0, 1]
@@ -2640,7 +2700,9 @@ x-websocket:
     - type: message.created
       description: >-
         Delivered only to authenticated subscribers of the conversation, for
-        messages created after their subscription baseline.
+        messages created after their subscription baseline. `is_own` is
+        resolved per connection: true for the sender's socket, false for the
+        other participant.
       payload:
         type: message.created
         data:
@@ -2650,6 +2712,7 @@ x-websocket:
           sender_user_id: 100532
           body: Hello!
           created_at: '2026-11-20 10:15:00'
+          is_own: true
   reliability:
     - >-
       A `message_events` outbox row is inserted in the same transaction as the

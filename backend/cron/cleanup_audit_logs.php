@@ -10,7 +10,9 @@
  */
 
 declare(strict_types=1);
+require_once __DIR__ . '/../app/core/helpers/date.php';
 
+require_once __DIR__ . '/../app/core/database/query.php';
 require_once __DIR__ . '/../app/core/database/connection.php';
 
 function cleanup_audit_logs(): int
@@ -20,7 +22,7 @@ function cleanup_audit_logs(): int
     $statement = $pdo->prepare('DELETE FROM audit_logs');
     $statement->execute();
 
-    return $statement->rowCount();
+    return db_row_count($statement);
 }
 
 /*
@@ -35,7 +37,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 
         echo sprintf(
             "[%s] Deleted %d audit log record(s).%s",
-            date('Y-m-d H:i:s'),
+            date_now(),
             $deletedCount,
             PHP_EOL
         );
@@ -44,7 +46,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
             STDERR,
             sprintf(
                 "[%s] Failed to cleanup audit logs: %s%s",
-                date('Y-m-d H:i:s'),
+                date_now(),
                 $exception->getMessage(),
                 PHP_EOL
             )

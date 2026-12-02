@@ -843,7 +843,7 @@ function company_approval_repository_delete_by_company_id(
 //     );
 
 
-//     return $stmt->rowCount() > 0;
+//     return db_row_count($stmt) > 0;
 // }
 
 
@@ -896,7 +896,7 @@ function company_approval_repository_delete_by_company_id(
 //     );
 
 
-//     return $stmt->rowCount() > 0;
+//     return db_row_count($stmt) > 0;
 // }
 
 
@@ -942,7 +942,7 @@ function company_approval_repository_delete_by_company_id(
 //     );
 
 
-//     return $stmt->rowCount() > 0;
+//     return db_row_count($stmt) > 0;
 // }
 
 

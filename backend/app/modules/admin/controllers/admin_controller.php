@@ -1382,18 +1382,6 @@ function admin_statistics(
 }
 
 
-function admin_health(
-    array $request = []
-): array {
-
-    return
-        (new AdminController())
-            ->health(
-                $request
-            );
-}
-
-
 function admin_activity(
     array $request = []
 ): array {
@@ -1406,13 +1394,3 @@ function admin_activity(
 }
 
 
-function admin_logs(
-    array $request = []
-): array {
-
-    return
-        (new AdminController())
-            ->logs(
-                $request
-            );
-}

@@ -16,21 +16,21 @@
 if (!defined('PAGINATION_DEFAULT_PAGE')) {
     define(
         'PAGINATION_DEFAULT_PAGE',
-        1
+        defined('DEFAULT_PAGE') ? (int) DEFAULT_PAGE : 1
     );
 }
 
 if (!defined('PAGINATION_DEFAULT_PER_PAGE')) {
     define(
         'PAGINATION_DEFAULT_PER_PAGE',
-        20
+        defined('DEFAULT_PER_PAGE') ? (int) DEFAULT_PER_PAGE : 20
     );
 }
 
 if (!defined('PAGINATION_MAX_PER_PAGE')) {
     define(
         'PAGINATION_MAX_PER_PAGE',
-        100
+        defined('MAX_PER_PAGE') ? (int) MAX_PER_PAGE : 100
     );
 }
 

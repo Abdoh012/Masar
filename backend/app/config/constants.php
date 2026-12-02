@@ -3,27 +3,58 @@
 /**
  * MASAR - Central Application Constants
  *
- * Single source of truth for fixed application-wide values: roles, statuses,
- * enumerations, limits, codes and date formats.
+ * Central catalogue of fixed application-wide values: roles, statuses,
+ * enumerations, messaging and validation limits, HTTP/error codes and date
+ * formats.
  *
  * Environment-dependent values (debug, secrets, token lifetimes, URLs) and
- * infrastructure-specific settings (database, mail, uploads) live in
- * `app/config/app.php` and the dedicated configuration files instead of here.
+ * infrastructure settings (database, mail, uploads) live in `app/config/app.php`
+ * and the dedicated configuration files instead of here.
+ *
+ * Contents
+ *   1. Roles
+ *   2. User and company statuses
+ *   3. Training statuses, types and modes
+ *   4. Training session statuses
+ *   5. Application statuses and rejection reasons
+ *   6. Payment, certificate and appeal statuses
+ *   7. Notification event types
+ *   8. Messaging
+ *   9. Files
+ *  10. Authentication tokens and security limits
+ *  11. Validation and business limits
+ *  12. Legacy pagination aliases
+ *  13. HTTP status and error codes
+ *  14. Date and time formats
+ *  15. Messages
+ *
+ * The canonical enum vocabularies are loaded from `app/shared/enums` at the end
+ * of this file. Those files guard every definition with `defined()`, so the
+ * names below stay authoritative and the enums only add their extra members.
  */
 
 /*
 |--------------------------------------------------------------------------
-| Roles
+| 1. Roles
 |--------------------------------------------------------------------------
+|
+| USER_ROLE_* is the vocabulary used by authentication, authorization and the
+| shared role helpers. ROLE_* is the legacy alias kept for messaging, the
+| company/user controllers, seeders and tests; both resolve to the same values.
+|
 */
 
-define('ROLE_STUDENT', 'student');
-define('ROLE_COMPANY', 'company');
-define('ROLE_ADMIN', 'admin');
+define('USER_ROLE_STUDENT', 'student');
+define('USER_ROLE_COMPANY', 'company');
+define('USER_ROLE_ADMIN', 'admin');
+
+define('ROLE_STUDENT', USER_ROLE_STUDENT);
+define('ROLE_COMPANY', USER_ROLE_COMPANY);
+define('ROLE_ADMIN', USER_ROLE_ADMIN);
 
 /*
 |--------------------------------------------------------------------------
-| User and Company Statuses
+| 2. User and Company Statuses
 |--------------------------------------------------------------------------
 */
 
@@ -41,14 +72,14 @@ define('COMPANY_STATUS_SUSPENDED', 'suspended');
 
 /*
 |--------------------------------------------------------------------------
-| Training Statuses, Types and Modes
+| 3. Training Statuses, Types and Modes
 |--------------------------------------------------------------------------
 |
 | TRAINING_TYPE_* is the listing-level type enum
 | (shadowing / hands_on / project_based). TRAINING_MODE_* is a separate
 | listing-level mode enum (on_site / remote / hybrid). The two vocabularies
 | are not interchangeable.
-
+|
 */
 
 define('TRAINING_STATUS_DRAFT', 'draft');
@@ -63,7 +94,7 @@ define('TRAINING_MODE_HYBRID', 'hybrid');
 
 /*
 |--------------------------------------------------------------------------
-| Training Sessions
+| 4. Training Sessions
 |--------------------------------------------------------------------------
 */
 
@@ -75,7 +106,7 @@ define('SESSION_STATUS_CANCELLED', 'cancelled');
 
 /*
 |--------------------------------------------------------------------------
-| Applications and Rejection Reasons
+| 5. Applications and Rejection Reasons
 |--------------------------------------------------------------------------
 */
 
@@ -86,10 +117,12 @@ define('APPLICATION_STATUS_WITHDRAWN', 'withdrawn');
 define('REJECTION_REASON_POSITION_FILLED', 'position_filled');
 define('REJECTION_REASON_NOT_SUITABLE', 'not_suitable');
 define('REJECTION_REASON_OTHER', 'other');
+define('REJECTION_REASON_CANDIDATE_NOT_SUITABLE', 'candidate_not_suitable');
+define('REJECTION_REASON_REQUIREMENTS_NOT_MET', 'requirements_not_met');
 
 /*
 |--------------------------------------------------------------------------
-| Payments, Certificates and Appeals
+| 6. Payments, Certificates and Appeals
 |--------------------------------------------------------------------------
 */
 
@@ -110,7 +143,7 @@ define('APPEAL_STATUS_REJECTED', 'rejected');
 
 /*
 |--------------------------------------------------------------------------
-| Notifications
+| 7. Notifications
 |--------------------------------------------------------------------------
 */
 
@@ -126,10 +159,44 @@ define('NOTIFICATION_CERTIFICATE_REJECTED', 'certificate_rejected');
 define('NOTIFICATION_CERTIFICATE_REVOKED', 'certificate_revoked');
 define('NOTIFICATION_CERTIFICATE_APPEAL', 'certificate_appeal');
 define('NOTIFICATION_TRIAL_EXPIRING', 'trial_expiring');
+define('NOTIFICATION_TRAINING_EXPIRY', 'training_expiry');
+define('NOTIFICATION_SESSION_EXPIRY', 'session_expiry');
 
 /*
 |--------------------------------------------------------------------------
-| Files
+| Internal Audit and Security Reason Codes
+|--------------------------------------------------------------------------
+|
+| Internal workflow/action reason and audit codes shared across auth, security
+| and audit consumers. These are internal identifiers, not API response
+| strings.
+|
+*/
+
+define('AUTH_REASON_USER_INELIGIBLE', 'user_ineligible');
+define('AUTH_REASON_USER_MISMATCH', 'user_mismatch');
+define('AUTH_REASON_USER_STATUS_CHANGE', 'user_status_change');
+define('AUDIT_ACTION_UNAUTHORIZED_USER_VIEW', 'unauthorized_user_view');
+
+/*
+|--------------------------------------------------------------------------
+| 8. Messaging
+|--------------------------------------------------------------------------
+|
+| Page sizes are domain-specific and intentionally differ from the generic
+| pagination defaults in `app.php` (conversation lists are paged by 20, message
+| threads by 12).
+|
+*/
+
+define('CONVERSATION_PAGE_DEFAULT_LIMIT', 20);
+define('MESSAGE_PAGE_DEFAULT_LIMIT', 12);
+define('MESSAGE_PAGE_MAX_LIMIT', 20);
+define('MESSAGE_MAX_LENGTH', 5000);
+
+/*
+|--------------------------------------------------------------------------
+| 9. Files
 |--------------------------------------------------------------------------
 */
 
@@ -164,7 +231,7 @@ define('FILE_EXTENSION_DOCX', 'docx');
 
 /*
 |--------------------------------------------------------------------------
-| Authentication Tokens and Security Limits
+| 10. Authentication Tokens and Security Limits
 |--------------------------------------------------------------------------
 */
 
@@ -175,7 +242,7 @@ define('CERTIFICATE_CODE_LENGTH', 12);
 
 /*
 |--------------------------------------------------------------------------
-| Validation and Business Limits
+| 11. Validation and Business Limits
 |--------------------------------------------------------------------------
 */
 
@@ -203,19 +270,25 @@ define('PROFILE_VIEW_RECENT_LIMIT', 6);
 define('STUDENT_MAX_SKILLS', 50);
 define('STUDENT_MAX_EDUCATIONS', 20);
 define('MAX_APPLICATION_MESSAGE_LENGTH', 2000);
-define('MAX_MESSAGE_LENGTH', 5000);
+
+/*
+ * Legacy alias for the messaging limit declared in section 8. Both names are
+ * kept because the API documentation and validators reference different ones.
+ */
+define('MAX_MESSAGE_LENGTH', MESSAGE_MAX_LENGTH);
+
 define('MAX_BIO_LENGTH', 1000);
 define('MAX_TRAINING_DESCRIPTION_LENGTH', 5000);
 
 /*
 |--------------------------------------------------------------------------
-| Legacy Pagination Constants
+| 12. Legacy Pagination Constants
 |--------------------------------------------------------------------------
 |
 | Deprecated aliases kept for backward compatibility. The authoritative
 | pagination source is the central application configuration
 | (`app/config/app.php` -> `pagination`).
-
+|
 */
 
 define('DEFAULT_PAGE', 1);
@@ -224,7 +297,7 @@ define('MAX_PER_PAGE', 100);
 
 /*
 |--------------------------------------------------------------------------
-| HTTP Status Codes and Error Codes
+| 13. HTTP Status Codes and Error Codes
 |--------------------------------------------------------------------------
 */
 
@@ -249,7 +322,7 @@ define('ERROR_SERVER', 'SERVER_ERROR');
 
 /*
 |--------------------------------------------------------------------------
-| Date and Time Formats
+| 14. Date and Time Formats
 |--------------------------------------------------------------------------
 */
 
@@ -258,7 +331,42 @@ define('DATE_FORMAT', 'Y-m-d');
 define('DATETIME_FORMAT', 'Y-m-d H:i:s');
 
 /*
- * Load the canonical shared enums after legacy constants are defined.
+|--------------------------------------------------------------------------
+| 15. Messages
+|--------------------------------------------------------------------------
+|
+| Central catalogue of repeated, fixed API and business message texts.
+| The authoritative source of every value is the constant itself; the
+| domain-grouped lookup helper `app_message()` in
+| `app/shared/functions/messages.php` resolves grouped keys such as
+| `auth.authentication_required` to these constants.
+|
+*/
+
+define('MSG_GENERAL_NOT_FOUND', 'Resource not found.');
+define('MSG_GENERAL_ERROR', 'An error occurred.');
+define('MSG_GENERAL_VALIDATION_FAILED', 'Validation failed.');
+define('MSG_GENERAL_CREATED_SUCCESSFULLY', 'Created successfully.');
+
+define('MSG_AUTH_AUTHENTICATION_REQUIRED', 'Authentication required.');
+define('MSG_AUTH_INVALID_CREDENTIALS', 'Invalid credentials.');
+define('MSG_AUTH_INVALID_EMAIL_OR_PASSWORD', 'Invalid email or password.');
+define('MSG_AUTH_PERMISSION_DENIED', 'You do not have permission to perform this action.');
+define('MSG_AUTH_REFRESH_TOKEN_REQUIRED', 'Refresh token is required.');
+define('MSG_AUTH_REFRESH_TOKEN_INVALID', 'Invalid or expired refresh token.');
+define('MSG_AUTH_REFRESH_TOKEN_REUSED', 'Refresh token has already been used or revoked.');
+define('MSG_AUTH_ACCESS_TOKEN_INVALID', 'Invalid or expired access token.');
+define('MSG_AUTH_CSRF_FAILED', 'CSRF token validation failed.');
+
+define('MSG_PASSWORD_REQUIRED', 'Password is required.');
+define('MSG_PASSWORD_MIN_LENGTH', 'Password must be at least 12 characters long.');
+define('MSG_PASSWORD_LOWERCASE', 'Password must contain at least one lowercase letter.');
+define('MSG_PASSWORD_UPPERCASE', 'Password must contain at least one uppercase letter.');
+define('MSG_PASSWORD_NUMBER', 'Password must contain at least one number.');
+define('MSG_PASSWORD_SPECIAL', 'Password must contain at least one special character.');
+
+/*
+ * Load the canonical shared enums after the legacy constants are defined.
  * Enum constants are guarded with defined() checks, so existing API names
  * remain backward compatible while their validation helpers become global.
  */

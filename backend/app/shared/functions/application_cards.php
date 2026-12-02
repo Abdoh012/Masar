@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Application Card Functions
@@ -15,6 +16,7 @@
 
 require_once __DIR__ . '/../../modules/training/repositories/application_repository.php';
 require_once __DIR__ . '/../../modules/training/services/training_service.php';
+require_once __DIR__ . '/../../core/helpers/env.php';
 
 
 /*
@@ -46,8 +48,7 @@ function application_iso8601(
     $timezone =
         new DateTimeZone(
             (string) (
-                getenv('APP_TIMEZONE')
-                ?: 'Africa/Cairo'
+                env('APP_TIMEZONE', 'Africa/Cairo')
             )
         );
 
@@ -131,7 +132,7 @@ function application_status_message(
 |
 | Calendar-day arithmetic and the timezone convention are inherited unchanged
 | from training_calculate_duration(): the dates are truncated with
-| date('Y-m-d') and compared as whole days in PHP's default timezone, so
+| date_today() and compared as whole days in PHP's default timezone, so
 | `duration` and `remaining_days` can never disagree about how long the
 | training is. No timezone conversion is introduced here.
 |
@@ -375,8 +376,7 @@ function application_free_trial_days_remaining(
     $timezone =
         new DateTimeZone(
             (string) (
-                getenv('APP_TIMEZONE')
-                ?: 'Africa/Cairo'
+                env('APP_TIMEZONE', 'Africa/Cairo')
             )
         );
 
@@ -441,8 +441,7 @@ function application_daily_motivational_message(): string {
     $timezone =
         new DateTimeZone(
             (string) (
-                getenv('APP_TIMEZONE')
-                ?: 'Africa/Cairo'
+                env('APP_TIMEZONE', 'Africa/Cairo')
             )
         );
 
@@ -1315,9 +1314,9 @@ function application_all_cards(
             );
 
         if (
-            $raw_status === 'submitted'
+            $raw_status === APPLICATION_STATUS_SUBMITTED
             ||
-            $raw_status === 'pending'
+            $raw_status === APPLICATION_STATUS_PENDING
         ) {
 
             $cards[] =
@@ -1326,7 +1325,7 @@ function application_all_cards(
             continue;
         }
 
-        if ($raw_status === 'accepted') {
+        if ($raw_status === APPLICATION_STATUS_ACCEPTED) {
 
             $merged =
                 application_merge_accepted_payment(
@@ -1340,7 +1339,7 @@ function application_all_cards(
             continue;
         }
 
-        if ($raw_status === 'rejected') {
+        if ($raw_status === APPLICATION_STATUS_REJECTED) {
 
             $cards[] =
                 application_rejected_card($merged);
@@ -1348,7 +1347,7 @@ function application_all_cards(
             continue;
         }
 
-        if ($raw_status === 'withdrawn') {
+        if ($raw_status === APPLICATION_STATUS_WITHDRAWN) {
 
             $cards[] =
                 application_withdrawn_card($merged);

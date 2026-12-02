@@ -33,8 +33,9 @@ if (
         __DIR__ . '/../../../core/database/connection.php'
     )
 ) {
-    require_once
-        __DIR__ . '/../../../core/database/connection.php';
+    require_once __DIR__ . '/../../../core/database/query.php';
+require_once __DIR__ . '/../../../core/database/transaction.php';
+require_once __DIR__ . '/../../../core/database/connection.php';
 }
 
 require_once __DIR__ . '/../../../core/logging/logger.php';
@@ -301,21 +302,18 @@ function conversation_repository_company_meta(
 
 /*
 |--------------------------------------------------------------------------
-| List Conversations
+| Conversation Detail Select
 |--------------------------------------------------------------------------
+|
+| The conversation metadata shape is shared by the list endpoint and the
+| single-conversation endpoint, so the columns, the last-message subquery
+| and the unread-count semantics are defined exactly once here.
 */
 
-function conversation_repository_list(
-    int $user_id,
-    array $filters = []
-): array {
+function conversation_repository_detail_select(): string
+{
 
-    if ($user_id <= 0) {
-        return [];
-    }
-
-
-    $sql = "
+    return "
         SELECT
             c.*,
 
@@ -357,6 +355,29 @@ function conversation_repository_list(
 
         LEFT JOIN training_listings t
             ON t.id = a.training_id
+";
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| List Conversations
+|--------------------------------------------------------------------------
+*/
+
+function conversation_repository_list(
+    int $user_id,
+    array $filters = []
+): array {
+
+    if ($user_id <= 0) {
+        return [];
+    }
+
+
+    $sql = conversation_repository_detail_select();
+
+    $sql .= "
 
         WHERE (
             c.student_id IN (
@@ -505,7 +526,8 @@ function conversation_repository_list(
         conversation_repository_fetch_all(
             $sql,
             $params
-        )
+        ),
+        $user_id
     );
 }
 
@@ -522,7 +544,8 @@ function conversation_repository_list(
 */
 
 function conversation_repository_decorate_latest_messages(
-    array $rows
+    array $rows,
+    int $viewer_user_id = 0
 ): array {
 
     $ids = [];
@@ -613,6 +636,9 @@ function conversation_repository_decorate_latest_messages(
                     'body'           => (string) $message['body'],
                     'sender_user_id' => (int) $message['sender_user_id'],
                     'created_at'     => $message['created_at'],
+                    'is_own'         =>
+                        (int) $message['sender_user_id'] ===
+                        (int) $viewer_user_id,
                 ]
                 : null;
 
@@ -896,6 +922,90 @@ function conversation_repository_find_for_user(
                 $user_id
         ]
     );
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Find Conversation Details For User
+|--------------------------------------------------------------------------
+|
+| The single-conversation counterpart of conversation_repository_list():
+| the same SELECT shape, restricted to one conversation id and the same
+| participant visibility, without pagination. The decorated row is the
+| exact object shape returned as one item of the list endpoint.
+*/
+
+function conversation_repository_find_details_for_user(
+    int $conversation_id,
+    int $user_id
+): ?array {
+
+    if (
+        $conversation_id <= 0
+        ||
+        $user_id <= 0
+    ) {
+        return null;
+    }
+
+
+    $sql =
+        conversation_repository_detail_select();
+
+    $sql .= "
+
+        WHERE c.id = :conversation_id
+          AND (
+              c.student_id IN (
+                  SELECT s2.id
+                  FROM students s2
+                  WHERE s2.user_id = :student_user_id
+              )
+              OR
+              c.company_id IN (
+                  SELECT co2.id
+                  FROM companies co2
+                  WHERE co2.user_id = :company_user_id
+              )
+          )
+        LIMIT 1
+    ";
+
+
+    $row =
+        conversation_repository_fetch_one(
+            $sql,
+            [
+                ':list_user_id' =>
+                    $user_id,
+
+                ':conversation_id' =>
+                    $conversation_id,
+
+                ':student_user_id' =>
+                    $user_id,
+
+                ':company_user_id' =>
+                    $user_id
+            ]
+        );
+
+
+    if (!$row) {
+        return null;
+    }
+
+
+    $items =
+        conversation_repository_decorate_latest_messages(
+            [$row],
+            $user_id
+        );
+
+
+    return $items[0]
+        ?? null;
 }
 
 
@@ -1189,7 +1299,7 @@ function conversation_repository_create(
 
 
     $id =
-        (int) $db->lastInsertId();
+        (int) db_last_insert_id();
 
 
     if ($id <= 0) {
@@ -1352,7 +1462,7 @@ function conversation_repository_delete(
 
     try {
 
-        $db->beginTransaction();
+        db_begin_transaction();
 
 
         $stmt =
@@ -1390,10 +1500,10 @@ function conversation_repository_delete(
 
 
         $deleted =
-            $stmt->rowCount() > 0;
+            db_row_count($stmt) > 0;
 
 
-        $db->commit();
+        db_commit();
 
 
         return $deleted;
@@ -1406,7 +1516,7 @@ function conversation_repository_delete(
             $db->inTransaction()
         ) {
 
-            $db->rollBack();
+            db_rollback();
         }
 
 

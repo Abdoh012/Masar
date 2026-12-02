@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../../core/database/query.php';
+require_once __DIR__ . '/../../core/http/request.php';
 
 function audit_log_event(
     string $action,
@@ -18,8 +19,8 @@ function audit_log_event(
             $user_id = (int) auth_user()['id'];
         }
 
-        $ip_address = $_SERVER['REMOTE_ADDR'] ?? null;
-        $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? null;
+        $ip_address = request_ip();
+        $user_agent = request_user_agent();
 
         db_execute(
             'INSERT INTO audit_logs (user_id, action, entity_type, entity_id, old_values, new_values, ip_address, user_agent) VALUES (:user_id, :action, :entity_type, :entity_id, :old_values, :new_values, :ip_address, :user_agent)',

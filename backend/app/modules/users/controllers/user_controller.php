@@ -18,6 +18,7 @@ require_once __DIR__ . '/../../../core/http/request.php';
 require_once __DIR__ . '/../../../core/http/response.php';
 
 require_once __DIR__ . '/../../../core/auth/auth.php';
+require_once __DIR__ . '/../../../core/middleware/csrf.php';
 require_once __DIR__ . '/../../../shared/functions/authorization.php';
 require_once __DIR__ . '/../../../shared/functions/security.php';
 require_once __DIR__ . '/../../../shared/functions/audit.php';
@@ -90,10 +91,7 @@ function user_update_me(): void
 
     // CSRF protection (if enabled)
     if ((bool) filter_var(getenv('CSRF_ENABLED'), FILTER_VALIDATE_BOOLEAN)) {
-        $csrf_header = request_header(csrf_header_name());
-        $csrf_cookie = request_cookie(csrf_cookie_name());
-        
-        if (!is_string($csrf_header) || !is_string($csrf_cookie) || !hash_equals($csrf_cookie, $csrf_header)) {
+        if (!csrf_validate_request()) {
             if (function_exists('security_log_event')) {
                 security_log_event('user_update_csrf_failed', [
                     'user_id' => $user['id'],
@@ -243,7 +241,7 @@ function user_show( int $user_id ): void {
             ]);
         }
         if (function_exists('audit_log_user_action')) {
-            audit_log_user_action('unauthorized_user_view', 'user', $current_user['id'], [], [
+            audit_log_user_action(AUDIT_ACTION_UNAUTHORIZED_USER_VIEW, 'user', $current_user['id'], [], [
                 'attempted_user_id' => $user_id,
                 'ip' => request_ip(),
             ], $current_user);
@@ -308,10 +306,7 @@ function user_delete_me(): void
 
     // CSRF protection (if enabled)
     if ((bool) filter_var(getenv('CSRF_ENABLED'), FILTER_VALIDATE_BOOLEAN)) {
-        $csrf_header = request_header(csrf_header_name());
-        $csrf_cookie = request_cookie(csrf_cookie_name());
-        
-        if (!is_string($csrf_header) || !is_string($csrf_cookie) || !hash_equals($csrf_cookie, $csrf_header)) {
+        if (!csrf_validate_request()) {
             if (function_exists('security_log_event')) {
                 security_log_event('user_delete_csrf_failed', [
                     'user_id' => $user['id'],

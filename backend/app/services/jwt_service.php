@@ -1,6 +1,10 @@
 <?php
 
 require_once __DIR__ . '/../core/database/query.php';
+require_once __DIR__ . '/../config/constants.php';
+require_once __DIR__ . '/../core/helpers/env.php';
+require_once __DIR__ . '/../core/http/request.php';
+require_once __DIR__ . '/../core/http/response.php';
 
 /**
  * MASAR JWT Service
@@ -15,12 +19,12 @@ require_once __DIR__ . '/../core/database/query.php';
 
 function jwt_config(): array
 {
-    $access_ttl = (int) (getenv('JWT_ACCESS_TTL') ?: 3600);
-    $refresh_ttl = (int) (getenv('JWT_REFRESH_TTL') ?: 2592000);
+    $access_ttl = (int) env('JWT_ACCESS_TTL', 3600);
+    $refresh_ttl = (int) env('JWT_REFRESH_TTL', 2592000);
 
     return [
-        'secret' => getenv('JWT_SECRET') ?: 'change_this_to_a_long_random_secret',
-        'algorithm' => strtoupper(trim(getenv('JWT_ALGORITHM') ?: 'HS256')),
+        'secret' => (string) env('JWT_SECRET', 'change_this_to_a_long_random_secret'),
+        'algorithm' => strtoupper(trim((string) env('JWT_ALGORITHM', 'HS256'))),
         'access_ttl' => max(1, $access_ttl),
         'refresh_ttl' => max(1, $refresh_ttl),
     ];
@@ -228,7 +232,7 @@ function jwt_revoke_all_refresh_tokens_for_user(int $user_id): int
         ]
     );
 
-    return $statement->rowCount();
+    return db_row_count($statement);
 }
 
 function jwt_rotate_refresh_token(array $user, string $old_token): string
@@ -284,14 +288,14 @@ function jwt_rotate_refresh_token_atomic(string $token): array
     $now_dt = gmdate('Y-m-d H:i:s', $now_epoch);
 
     return db_transaction(static function (PDO $db) use ($hash, $payload, $now_epoch, $now_dt): array {
-        $statement = $db->prepare(
+        $statement = db_execute(
             'SELECT id, user_id, token_hash, revoked_at, expires_at
                FROM refresh_tokens
               WHERE token_hash = :token_hash
               LIMIT 1
-              FOR UPDATE'
+              FOR UPDATE',
+            ['token_hash' => $hash]
         );
-        $statement->execute(['token_hash' => $hash]);
         $record = $statement->fetch();
 
         if ($record === false) {
@@ -302,7 +306,7 @@ function jwt_rotate_refresh_token_atomic(string $token): array
         $payload_user_id = (int) ($payload['sub'] ?? 0);
 
         if ($user_id <= 0 || $payload_user_id <= 0 || $user_id !== $payload_user_id) {
-            return ['ok' => false, 'reason' => 'user_mismatch'];
+            return ['ok' => false, 'reason' => AUTH_REASON_USER_MISMATCH];
         }
 
         if (!empty($record['revoked_at'])) {
@@ -334,23 +338,23 @@ function jwt_rotate_refresh_token_atomic(string $token): array
             return ['ok' => false, 'reason' => 'expired'];
         }
 
-        $user_stmt = $db->prepare(
+        $user_stmt = db_execute(
             'SELECT id, email, role, status, email_verified_at, created_at, updated_at, last_login_at
                FROM users
               WHERE id = :id
-              LIMIT 1'
+              LIMIT 1',
+            ['id' => $user_id]
         );
-        $user_stmt->execute(['id' => $user_id]);
         $user = $user_stmt->fetch();
 
         if ($user === false) {
-            return ['ok' => false, 'reason' => 'user_ineligible'];
+            return ['ok' => false, 'reason' => AUTH_REASON_USER_INELIGIBLE];
         }
 
         $status = $user['status'] ?? null;
         $active = function_exists('user_status_allows_login')
             ? user_status_allows_login($status)
-            : ($status === 'active');
+            : ($status === USER_STATUS_ACTIVE);
 
         if (!$active) {
             // Revoke the presented token so an inactive account cannot keep rotating.
@@ -365,7 +369,7 @@ function jwt_rotate_refresh_token_atomic(string $token): array
                 'id' => (int) $record['id'],
             ]);
 
-            return ['ok' => false, 'reason' => 'user_ineligible'];
+            return ['ok' => false, 'reason' => AUTH_REASON_USER_INELIGIBLE];
         }
 
         $revoke_stmt = $db->prepare(
@@ -384,16 +388,16 @@ function jwt_rotate_refresh_token_atomic(string $token): array
         $refresh_hash = jwt_hash_token($refresh_token);
         $refresh_expires_at = gmdate('Y-m-d H:i:s', $now_epoch + jwt_refresh_ttl());
 
-        $insert_stmt = $db->prepare(
+        $insert_stmt = db_execute(
             'INSERT INTO refresh_tokens (user_id, token_hash, expires_at, created_at)
-             VALUES (:user_id, :token_hash, :expires_at, :created_at)'
+             VALUES (:user_id, :token_hash, :expires_at, :created_at)',
+            [
+                'user_id' => $user_id,
+                'token_hash' => $refresh_hash,
+                'expires_at' => $refresh_expires_at,
+                'created_at' => $now_dt,
+            ]
         );
-        $insert_stmt->execute([
-            'user_id' => $user_id,
-            'token_hash' => $refresh_hash,
-            'expires_at' => $refresh_expires_at,
-            'created_at' => $now_dt,
-        ]);
 
         return [
             'ok' => true,
@@ -513,7 +517,7 @@ function jwt_revoke_refresh_token_record(string $token): bool
         ]
     );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 function jwt_mark_refresh_token_reused(string $token): bool
@@ -528,7 +532,7 @@ function jwt_delete_expired_tokens(): int
         ['now' => jwt_now_datetime()]
     );
 
-    return $statement->rowCount();
+    return db_row_count($statement);
 }
 
 function jwt_current_bearer_token(): ?string
@@ -565,7 +569,7 @@ function jwt_require_user(): ?array
 
 function jwt_refresh_cookie_path(): string
 {
-    $base_path = rtrim((string) parse_url((string) getenv('APP_URL'), PHP_URL_PATH), '/');
+    $base_path = rtrim((string) parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_PATH), '/');
     return $base_path . '/api/v1/auth';
 }
 
@@ -573,7 +577,7 @@ function jwt_refresh_cookie_secure(): bool
 {
     global $app_config;
 
-    return (bool) ($app_config['auth']['cookie_secure'] ?? filter_var(getenv('SECURE_COOKIES') ?: false, FILTER_VALIDATE_BOOLEAN));
+    return (bool) ($app_config['auth']['cookie_secure'] ?? filter_var(env('SECURE_COOKIES', false), FILTER_VALIDATE_BOOLEAN));
 }
 
 function jwt_set_refresh_cookie(string $token, int $ttl_seconds = 2592000): void

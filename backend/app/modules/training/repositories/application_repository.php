@@ -656,7 +656,7 @@ function application_repository_create(
         $params
     );
 
-    if ($statement->rowCount() < 1) {
+    if (db_row_count($statement) < 1) {
         return null;
     }
 
@@ -803,7 +803,7 @@ function application_repository_reapply(
         ]
     );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -865,7 +865,7 @@ function application_repository_save_answers(
         );
 
         $inserted +=
-            $statement->rowCount();
+            db_row_count($statement);
     }
 
     return $inserted > 0;
@@ -898,7 +898,7 @@ function application_repository_delete_answers(
         [$application_id]
     );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -1112,7 +1112,7 @@ function application_repository_update(
         $sql,
         $params
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -1165,7 +1165,7 @@ function application_repository_update_status(
             $application_id
         ]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -1195,10 +1195,12 @@ function application_repository_reject_pending_by_training(
             AND status = 'submitted'
     ";
 
-    return db_execute(
-        $sql,
-        [$training_id]
-    )->rowCount();
+    return db_row_count(
+        db_execute(
+            $sql,
+            [$training_id]
+        )
+    );
 }
 
 
@@ -1298,7 +1300,7 @@ function application_repository_reject(
             $application_id
         ]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -1330,7 +1332,7 @@ function application_repository_withdraw(
         $sql,
         [$application_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -2865,7 +2867,7 @@ function application_repository_confirm_payment(
         [$payment_id]
     );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -2912,7 +2914,7 @@ function application_repository_update_payment_reference(
         ]
     );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -3272,7 +3274,7 @@ function application_repository_delete(
         $sql,
         [$application_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 

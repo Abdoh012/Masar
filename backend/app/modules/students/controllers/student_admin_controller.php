@@ -13,6 +13,7 @@
  */
 
 require_once __DIR__ . '/../services/student_admin_service.php';
+require_once __DIR__ . '/../../../core/http/response.php';
 
 function student_admin_controller_delete( int $student_id ): void {
     if ( $student_id <= 0 ) {

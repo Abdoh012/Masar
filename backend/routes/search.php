@@ -1,11 +1,12 @@
 <?php
 
-$app_config = require_once __DIR__ . '/../app/config/app.php';
+require_once __DIR__ . '/../app/shared/functions/app_config.php';
+$app_config = app_load_config();
 require_once __DIR__ . '/../app/config/constants.php';
 require_once __DIR__ . '/../app/core/http/request.php';
 require_once __DIR__ . '/../app/core/http/response.php';
 require_once __DIR__ . '/../app/core/auth/auth.php';
-require_once __DIR__ . '/../app/core/middleware/student.php';
+require_once __DIR__ . '/../app/core/middleware/auth.php';
 require_once __DIR__ . '/../app/modules/search/controllers/search_controller.php';
 
 $path = request_path();
@@ -15,7 +16,8 @@ function search_route_respond( array $result, int $success_status = 200 ): void 
     if ( !empty( $result['success'] ) ) {
         response_success(
             $result['data'] ?? null,
-            $result['message'] ?? 'Success.'
+            $result['message'] ?? 'Success.',
+            $success_status
         );
     }
 

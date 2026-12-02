@@ -72,7 +72,7 @@ function password_change( int $user_id, string $current_password, string $new_pa
     $new_hash = password_hash_value(  $new_password );
     $statement = db_execute(' UPDATE users SET password_hash = :password_hash, updated_at = NOW() WHERE id = :id ', [ 'password_hash' => $new_hash, 'id' => $user_id ] );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 function password_set( int $user_id, string $new_password ): bool {
@@ -87,7 +87,7 @@ function password_set( int $user_id, string $new_password ): bool {
     $password_hash = password_hash_value( $new_password );
     $statement = db_execute(' UPDATE users SET password_hash = :password_hash, updated_at = NOW() WHERE id = :id ', [ 'password_hash' => $password_hash, 'id' => $user_id ] );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 function password_generate_temporary( int $length = 16 ): string {

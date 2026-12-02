@@ -89,11 +89,11 @@ function student_admin_repository_delete_user_tokens( int $user_id ): void {
 function student_admin_repository_delete_student_record( int $student_id ): bool {
     $statement = db_execute( " DELETE FROM students WHERE id = ? LIMIT 1 ", [$student_id] );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 function student_admin_repository_delete_user_record( int $user_id ): bool {
     $statement = db_execute( " DELETE FROM users WHERE id = ? LIMIT 1 ", [$user_id] );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }

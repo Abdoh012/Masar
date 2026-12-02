@@ -3,21 +3,20 @@
 /**
  * MASAR CORS Configuration
  *
- * Compatibility layer: the authoritative source of truth for CORS settings is
- * the central application configuration (`app.php` -> `cors`). This file remains
- * so existing requires keep working and simply forwards to the central array,
- * falling back to safe development defaults when the central config is absent.
-
+ * Compatibility layer only. The authoritative CORS settings live in the
+ * central application configuration (`app/config/app.php` -> `cors`). This
+ * file exists so existing `require` calls keep working and always forwards to
+ * that single source instead of maintaining a second, divergent copy.
  */
 
-global $app_config;
+return (static function (): array {
+    global $app_config;
 
-return $app_config['cors'] ?? [
-    'enabled' => true,
-    'allowed_origins' => [ 'http://localhost:3000', 'http://127.0.0.1:3000', ],
-    'allowed_methods' => [ 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', ],
-    'allowed_headers' => [ 'Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With', 'X-CSRF-Token', ],
-    'exposed_headers' => [ 'Content-Length', 'Content-Type', ],
-    'allow_credentials' => true,
-    'max_age' => 86400,
-];
+    if (is_array($app_config) && isset($app_config['cors']) && is_array($app_config['cors'])) {
+        return $app_config['cors'];
+    }
+
+    $central = require __DIR__ . '/app.php';
+
+    return is_array($central['cors'] ?? null) ? $central['cors'] : [];
+})();

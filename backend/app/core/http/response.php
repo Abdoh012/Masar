@@ -1,25 +1,11 @@
 <?php
-
-/**
- * MASAR HTTP Response Helper
- *
- * Provides a unified JSON response format for the API.
- */
-
-
 /*
 |--------------------------------------------------------------------------
 | Send JSON Response
 |--------------------------------------------------------------------------
 */
 
-function response_json(
-    mixed $data = null,
-    int $status_code = HTTP_OK,
-    ?string $message = null,
-    array $errors = [],
-    array $meta = []
-): never {
+function response_json( mixed $data = null, int $status_code = HTTP_OK, ?string $message = null, array $errors = [], array $meta = [] ): never {
 
     if (function_exists('security_apply_http_headers')) {
         security_apply_http_headers();
@@ -50,11 +36,7 @@ function response_json(
         }
     }
 
-    echo json_encode(
-        $response,
-        JSON_UNESCAPED_UNICODE |
-        JSON_UNESCAPED_SLASHES
-    );
+    echo json_encode( $response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
     exit;
 }
@@ -62,23 +44,12 @@ function response_json(
 
 /*
 |--------------------------------------------------------------------------
-| Set Cookie
+| Cookie
 |--------------------------------------------------------------------------
 */
 
-function response_set_cookie(
-    string $name,
-    string $value,
-    int $expires = 0,
-    string $path = '/',
-    string $domain = '',
-    bool $secure = false,
-    bool $http_only = true,
-    string $same_site = 'Lax'
-): void {
-    setcookie(
-        $name,
-        $value,
+function response_set_cookie( string $name, string $value, int $expires = 0, string $path = '/', string $domain = '', bool $secure = false, bool $http_only = true, string $same_site = 'Lax' ): void {
+    setcookie( $name, $value,
         [
             'expires'  => $expires,
             'path'     => $path,
@@ -90,31 +61,8 @@ function response_set_cookie(
     );
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| Delete Cookie
-|--------------------------------------------------------------------------
-*/
-
-function response_delete_cookie(
-    string $name,
-    string $path = '/',
-    string $domain = '',
-    bool $secure = false,
-    bool $http_only = true,
-    string $same_site = 'Lax'
-): void {
-    response_set_cookie(
-        $name,
-        '',
-        time() - 3600,
-        $path,
-        $domain,
-        $secure,
-        $http_only,
-        $same_site
-    );
+function response_delete_cookie( string $name, string $path = '/', string $domain = '', bool $secure = false, bool $http_only = true, string $same_site = 'Lax' ): void {
+    response_set_cookie( $name, '', time() - 3600, $path, $domain, $secure, $http_only, $same_site );
 }
 
 
@@ -131,36 +79,17 @@ function response_remember_cookie_settings(): array
     ];
 }
 
-function response_set_remember_cookie(
-    string $value,
-    int $expires
-): void {
+function response_set_remember_cookie( string $value, int $expires ): void {
     $settings = response_remember_cookie_settings();
 
-    response_set_cookie(
-        $settings['name'],
-        $value,
-        $expires,
-        $settings['path'],
-        '',
-        $settings['secure'],
-        $settings['http_only'],
-        $settings['same_site']
-    );
+    response_set_cookie( $settings['name'], $value, $expires, $settings['path'], '', $settings['secure'], $settings['http_only'], $settings['same_site'] );
 }
 
 function response_clear_remember_cookie(): void
 {
     $settings = response_remember_cookie_settings();
 
-    response_delete_cookie(
-        $settings['name'],
-        $settings['path'],
-        '',
-        $settings['secure'],
-        $settings['http_only'],
-        $settings['same_site']
-    );
+    response_delete_cookie( $settings['name'], $settings['path'], '', $settings['secure'], $settings['http_only'], $settings['same_site'] );
 }
 
 
@@ -170,20 +99,9 @@ function response_clear_remember_cookie(): void
 |--------------------------------------------------------------------------
 */
 
-function response_success(
-    mixed $data = null,
-    ?string $message = null,
-    int $status_code = HTTP_OK,
-    array $meta = []
-): never {
+function response_success( mixed $data = null, ?string $message = null, int $status_code = HTTP_OK, array $meta = [] ): never {
 
-    response_json(
-        $data,
-        $status_code,
-        $message,
-        [],
-        $meta
-    );
+    response_json( $data, $status_code, $message, [], $meta );
 }
 
 
@@ -193,30 +111,9 @@ function response_success(
 |--------------------------------------------------------------------------
 */
 
-function response_created(
-    mixed $data = null,
-    ?string $message = null
-): never {
+function response_created( mixed $data = null, ?string $message = null ): never {
 
-    response_json(
-        $data,
-        HTTP_CREATED,
-        $message
-    );
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| No Content Response
-|--------------------------------------------------------------------------
-*/
-
-function response_no_content(): never
-{
-    http_response_code(HTTP_NO_CONTENT);
-
-    exit;
+    response_json( $data, HTTP_CREATED, $message );
 }
 
 
@@ -226,19 +123,9 @@ function response_no_content(): never
 |--------------------------------------------------------------------------
 */
 
-function response_error(
-    string $message,
-    int $status_code = HTTP_BAD_REQUEST,
-    array $errors = [],
-    mixed $data = null
-): never {
+function response_error( string $message, int $status_code = HTTP_BAD_REQUEST, array $errors = [], mixed $data = null ): never {
 
-    response_json(
-        $data,
-        $status_code,
-        $message,
-        $errors
-    );
+    response_json( $data, $status_code, $message, $errors);
 }
 
 
@@ -248,16 +135,9 @@ function response_error(
 |--------------------------------------------------------------------------
 */
 
-function response_validation_error(
-    array $errors,
-    string $message = 'Validation failed.'
-): never {
+function response_validation_error( array $errors, string $message = MSG_GENERAL_VALIDATION_FAILED ): never {
 
-    response_error(
-        $message,
-        HTTP_UNPROCESSABLE_ENTITY,
-        $errors
-    );
+    response_error( $message, HTTP_UNPROCESSABLE_ENTITY, $errors);
 }
 
 
@@ -267,14 +147,9 @@ function response_validation_error(
 |--------------------------------------------------------------------------
 */
 
-function response_unauthorized(
-    string $message = 'Authentication required.'
-): never {
+function response_unauthorized( string $message = MSG_AUTH_AUTHENTICATION_REQUIRED ): never {
 
-    response_error(
-        $message,
-        HTTP_UNAUTHORIZED
-    );
+    response_error( $message, HTTP_UNAUTHORIZED );
 }
 
 
@@ -284,14 +159,9 @@ function response_unauthorized(
 |--------------------------------------------------------------------------
 */
 
-function response_forbidden(
-    string $message = 'You do not have permission to perform this action.'
-): never {
+function response_forbidden( string $message = MSG_AUTH_PERMISSION_DENIED ): never {
 
-    response_error(
-        $message,
-        HTTP_FORBIDDEN
-    );
+    response_error( $message, HTTP_FORBIDDEN );
 }
 
 
@@ -301,14 +171,9 @@ function response_forbidden(
 |--------------------------------------------------------------------------
 */
 
-function response_not_found(
-    string $message = 'Resource not found.'
-): never {
+function response_not_found( string $message = MSG_GENERAL_NOT_FOUND ): never {
 
-    response_error(
-        $message,
-        HTTP_NOT_FOUND
-    );
+    response_error( $message, HTTP_NOT_FOUND );
 }
 
 
@@ -318,14 +183,9 @@ function response_not_found(
 |--------------------------------------------------------------------------
 */
 
-function response_method_not_allowed(
-    string $message = 'HTTP method not allowed.'
-): never {
+function response_method_not_allowed( string $message = 'HTTP method not allowed.' ): never {
 
-    response_error(
-        $message,
-        HTTP_METHOD_NOT_ALLOWED
-    );
+    response_error( $message, HTTP_METHOD_NOT_ALLOWED);
 }
 
 
@@ -335,14 +195,9 @@ function response_method_not_allowed(
 |--------------------------------------------------------------------------
 */
 
-function response_too_many_requests(
-    string $message = 'Too many requests.'
-): never {
+function response_too_many_requests( string $message = 'Too many requests.' ): never {
 
-    response_error(
-        $message,
-        HTTP_TOO_MANY_REQUESTS
-    );
+    response_error( $message, HTTP_TOO_MANY_REQUESTS );
 }
 
 
@@ -352,12 +207,7 @@ function response_too_many_requests(
 |--------------------------------------------------------------------------
 */
 
-function response_server_error(
-    string $message = 'Internal server error.'
-): never {
+function response_server_error( string $message = 'Internal server error.' ): never {
 
-    response_error(
-        $message,
-        HTTP_INTERNAL_SERVER_ERROR
-    );
+    response_error( $message, HTTP_INTERNAL_SERVER_ERROR);
 }

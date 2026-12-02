@@ -1,19 +1,78 @@
 <?php
+
+/**
+ * MASAR - Upload Configuration
+ *
+ * Authoritative upload policy, consumed by the file upload service
+ * (`app/modules/files/services/file_upload_service.php`).
+ *
+ * `app/core/http/upload.php` is the HTTP Core upload helper layer; the
+ * legacy helpers (`app/core/helpers/upload.php`, previously
+ * `app/core/http/upload.php`) were removed as unreferenced duplicates.
+ */
+
 return [
-    'storage_path'       => getenv('UPLOAD_STORAGE_PATH') ?: __DIR__ . '/../../storage/uploads',
+    /*
+    |--------------------------------------------------------------------------
+    | Storage
+    |--------------------------------------------------------------------------
+    |
+    | Defaults to `<backend>/app/storage/uploads`, which is where the live
+    | upload service already stores files. Override with an ABSOLUTE path.
+    |
+    */
 
-    'public_url'         => getenv('UPLOAD_PUBLIC_URL') ?: '/storage/uploads',
+    'storage_path' => getenv('UPLOAD_STORAGE_PATH') ?: dirname(__DIR__) . '/storage/uploads',
 
-    'max_size'           => 10 * 1024 * 1024,
+    'public_url'   => getenv('UPLOAD_PUBLIC_URL') ?: '/storage/uploads',
 
-    'allowed_extensions' => [ 'pdf', 'doc', 'docx' ],
+    /*
+    |--------------------------------------------------------------------------
+    | General Limits
+    |--------------------------------------------------------------------------
+    */
 
-    'allowed_mimes'      => [ 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ],
+    'max_size' => 10 * 1024 * 1024,
 
-    'cv'                 => [
+    'allowed_extensions' => [
+        'jpg',
+        'jpeg',
+        'png',
+        'gif',
+        'webp',
+        'pdf',
+        'doc',
+        'docx',
+        'xls',
+        'xlsx',
+        'txt',
+        'zip',
+    ],
+
+    'allowed_mimes' => [
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'image/webp',
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'text/plain',
+        'application/zip',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Per-type Definitions (CV / Temporary / Naming)
+    |--------------------------------------------------------------------------
+    */
+
+    'cv' => [
         'directory'          => 'cvs',
         'max_size'           => 10 * 1024 * 1024,
-        'allowed_extensions' => ['pdf','doc','docx'],
+        'allowed_extensions' => ['pdf', 'doc', 'docx'],
         'allowed_mimes'      => [
             'application/pdf',
             'application/msword',
@@ -21,46 +80,28 @@ return [
         ],
     ],
 
-    'temp'               => [ 'directory' => 'temp', 'max_size'  => 20 * 1024 * 1024, ],
-
-    'filename'           => [ 'use_original_name'    => false, 'generate_unique_name' => true, ],
-
-    'security'           => [
-        'blocked_extensions' => [ 'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'cgi', 'pl', 'py', 'sh', 'exe', 'bat', 'cmd', 'com', ],
-        'validate_mime'      => true,
-        'random_filename'    => true,
+    'temp' => [
+        'directory' => 'temp',
+        'max_size'  => 20 * 1024 * 1024,
     ],
 
-];
-
-$upload_config = [
-
-    'directories'        => [
-        'cv'           => __DIR__ . '/../../storage/uploads/cv',
-        'certificates' => __DIR__ . '/../../storage/uploads/certificates',
-        'profile'      => __DIR__ . '/../../storage/uploads/profile',
+    'filename' => [
+        'use_original_name'    => false,
+        'generate_unique_name' => true,
     ],
 
-    'allowed_extensions' => [
-        'cv'           => [ 'pdf', 'doc', 'docx', ],
-        'certificates' => [ 'pdf', ],
-        'profile'      => [ 'jpg', 'png', 'webp', ],
-    ],
+    /*
+    |--------------------------------------------------------------------------
+    | Security
+    |--------------------------------------------------------------------------
+    */
 
-    'allowed_mimes'      => [
-        'cv'           => [
-            'application/pdf',
-            'application/msword',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'security' => [
+        'blocked_extensions' => [
+            'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar',
+            'cgi', 'pl', 'py', 'sh', 'exe', 'bat', 'cmd', 'com',
         ],
-        'certificates' => [ 'application/pdf',],
-        'profile'      => [ 'image/jpeg', 'image/png', 'image/webp', ],
+        'validate_mime'   => true,
+        'random_filename' => true,
     ],
-
-    'max_size'           => [
-        'cv'           => 5 * 1024 * 1024,
-        'certificates' => 5 * 1024 * 1024,
-        'profile'      => 2 * 1024 * 1024,
-    ],
-
 ];

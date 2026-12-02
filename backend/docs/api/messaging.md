@@ -15,6 +15,7 @@ Base URL:
 | Method | Path | Purpose |
 | ------ | ---- | ------- |
 | `GET`  | `/conversations` | List the authenticated user's conversations |
+| `GET`  | `/conversations/{id}` | Get one conversation by id |
 | `POST` | `/conversations` | Start (or return) the conversation of an accepted application |
 | `GET`  | `/conversations/{id}/messages` | Read a conversation's messages |
 | `POST` | `/conversations/{id}/messages` | Send a message |
@@ -123,7 +124,8 @@ out-of-range values are rejected with `400` and the offending field in `errors`
         "id": 1108,
         "body": "Just bring your laptop and any portfolio pieces you mentioned.",
         "sender_user_id": 100568,
-        "created_at": "2026-08-17 11:00:00"
+        "created_at": "2026-08-17 11:00:00",
+        "is_own": false
       },
       "application_status": "accepted",
       "training": {
@@ -148,8 +150,10 @@ Additional fields per row:
   `company-logo-test/data.png`), or `null` when the company has no logo.
   Present on every row.
 * `last_message`: the conversation's latest message — `id`, `body`,
-  `sender_user_id` and `created_at` — or `null` when the conversation has no
-  messages. The latest message is the newest by `created_at` then `id`.
+  `sender_user_id`, `created_at` and `is_own` — or `null` when the conversation
+  has no messages. The latest message is the newest by `created_at` then `id`.
+  `is_own` is `true` when that previewed message was sent by the authenticated
+  user.
 * `application_status`: the status of the linked training application, read
   live from the database (e.g. `accepted`, `submitted`, `rejected`,
   `withdrawn`).
@@ -164,6 +168,81 @@ not `limit`/`offset` are given, and empty pages still return it.
 
 `unread_count` counts messages sent by the **other** participant that have not
 been read yet, and appears only on this endpoint.
+
+---
+
+# 1a. Get a Single Conversation
+
+```http
+GET /api/v1/conversations/{id}
+```
+
+Returns one conversation directly by id, in exactly the same object shape as one
+`items` entry of `GET /conversations`. There is no pagination wrapper and no
+message collection, so the frontend no longer has to page through the list to
+find a conversation.
+
+### Path parameter
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| `id` | integer | Conversation id. Must be a positive integer; `0` returns `422`. A non-numeric segment does not match the route and returns `404`. |
+
+### Response
+
+`data` is a single conversation object with the same fields as the list:
+
+```json
+{
+  "id": 225,
+  "student_id": 1458,
+  "company_id": 100144,
+  "application_id": 1671,
+  "created_at": "2026-08-01 11:30:00",
+  "updated_at": "2026-08-13 10:00:00",
+  "student_name": "…",
+  "company_name": "…",
+  "company_image": "company-logo-test/data.png",
+  "training_title": "…",
+  "unread_count": 1,
+  "last_message": {
+    "id": 1108,
+    "body": "Just bring your laptop and any portfolio pieces you mentioned.",
+    "sender_user_id": 100568,
+    "created_at": "2026-08-17 11:00:00",
+    "is_own": false
+  },
+  "application_status": "accepted",
+  "training": {
+    "title": "Junior PHP Developer Track",
+    "starts_at": "2026-08-10 09:00:00",
+    "ends_at": "2026-08-27 17:00:00"
+  }
+}
+```
+
+`company_image` (`null` when the company has no logo), `last_message` (`null`
+when there are no messages, newest by `created_at` then `id`),
+`application_status`, `training` (with `title`, `starts_at`, `ends_at`),
+`unread_count` (messages from the other participant only), `created_at` and
+`updated_at` are identical to the list endpoint, including date formats and
+null behavior.
+
+Reading remains available after a withdrawal, exactly like the messages list.
+
+### Status codes
+
+| Condition | Status |
+| --------- | ------ |
+| Success | `200` |
+| Not authenticated | `401` |
+| Conversation exists but user is not a participant | `403` |
+| Conversation does not exist | `404` |
+| Unexpected database failure | `500` (safe, generic message) |
+
+The messages themselves remain on `GET /conversations/{id}/messages`; this
+endpoint never returns the message collection and does not change that
+endpoint's pagination.
 
 ---
 
@@ -278,7 +357,8 @@ GET /api/v1/conversations/225/messages?limit=12&after_id=950  # newer messages
       "read_at": "2026-08-14 12:00:00",
       "created_at": "2026-08-13 11:00:00",
       "updated_at": null,
-      "sender_id": 100568
+      "sender_id": 100568,
+      "is_own": false
     }
   ],
   "conversation": {
@@ -301,6 +381,12 @@ GET /api/v1/conversations/225/messages?limit=12&after_id=950  # newer messages
 
 `sender_id` is an alias of `sender_user_id`. Sender email addresses are not
 exposed.
+
+`is_own` is a boolean present on every returned message, including the initial
+page and every `before_id`/`after_id` page. It is `true` when the message was
+sent by the authenticated user and `false` otherwise. The backend calculates it
+from the stored sender id and the authenticated identity; it is never taken
+from a client-supplied user id, and it adds no per-message query.
 
 ### Conversation header
 
@@ -395,6 +481,8 @@ Content-Type: application/json
 * Returns the updated message via the standard success envelope.
 * `id` and the original `created_at` are never modified; `is_edited` becomes
   `1`; `updated_at` is set to the current timestamp.
+* The returned message includes `is_own`, which is `true` here because only the
+  sender may edit.
 
 ### Status codes
 
@@ -498,8 +586,9 @@ refused with `422` so a message can never be redirected by the body.
 
 ### Response
 
-`data` is the stored message, in the same shape as the list endpoint. The success
-message is `Message sent successfully.`
+`data` is the stored message, in the same shape as the list endpoint, including
+`is_own` (`true` for the authenticated sender). The success message is
+`Message sent successfully.`
 
 ---
 

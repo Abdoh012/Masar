@@ -25,6 +25,8 @@
 
 require_once __DIR__ . '/../services/conversation_service.php';
 require_once __DIR__ . '/../validators/conversation_validator.php';
+require_once __DIR__ . '/../../../core/http/request.php';
+require_once __DIR__ . '/../../../core/http/response.php';
 
 
 /*
@@ -35,78 +37,11 @@ require_once __DIR__ . '/../validators/conversation_validator.php';
 
 function conversation_controller_request_data(): array
 {
-    $data = [];
+    $data = request_input();
 
-    if (
-        isset($_POST)
-        &&
-        is_array($_POST)
-    ) {
-        $data = $_POST;
-    }
-
-    /*
-     * Support JSON requests.
-     */
-
-    $content_type =
-        $_SERVER['CONTENT_TYPE']
-        ?? '';
-
-    if (
-        stripos(
-            $content_type,
-            'application/json'
-        ) !== false
-    ) {
-
-        $raw =
-            file_get_contents(
-                'php://input'
-            );
-
-        if ($raw !== false && trim($raw) !== '') {
-
-            $json =
-                json_decode(
-                    $raw,
-                    true
-                );
-
-            if (
-                is_array($json)
-            ) {
-                $data =
-                    array_merge(
-                        $data,
-                        $json
-                    );
-            }
-        }
-    }
-
-    return $data;
-}
-
-
-function conversation_controller_response(
-    array $data,
-    int $status = 200
-): void {
-
-    http_response_code($status);
-
-    header(
-        'Content-Type: application/json; charset=utf-8'
-    );
-
-    echo json_encode(
-        $data,
-        JSON_UNESCAPED_UNICODE |
-        JSON_UNESCAPED_SLASHES
-    );
-
-    exit;
+    return is_array($data)
+        ? $data
+        : [];
 }
 
 
@@ -116,14 +51,7 @@ function conversation_controller_success(
     int $status = 200
 ): void {
 
-    conversation_controller_response(
-        [
-            'success' => true,
-            'message' => $message,
-            'data'    => $data
-        ],
-        $status
-    );
+    response_success($data, $message, $status);
 }
 
 
@@ -133,14 +61,7 @@ function conversation_controller_error(
     array $errors = []
 ): void {
 
-    conversation_controller_response(
-        [
-            'success' => false,
-            'message' => $message,
-            'errors'  => $errors
-        ],
-        $status
-    );
+    response_error($message, $status, $errors);
 }
 
 
@@ -249,6 +170,89 @@ function conversation_controller_index(): void
 function conversation_controller_list(): void
 {
     conversation_controller_index();
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Show Conversation
+|--------------------------------------------------------------------------
+*/
+
+function conversation_controller_show(
+    int $conversation_id = 0
+): void {
+
+    $user_id =
+        conversation_controller_user_id();
+
+    if (!$user_id) {
+        response_unauthorized();
+    }
+
+
+    if ($conversation_id <= 0) {
+
+        response_validation_error(
+            [
+                'conversation_id' =>
+                    'Conversation ID must be a positive integer.',
+            ],
+            'Conversation ID is required.'
+        );
+    }
+
+
+    $result =
+        conversation_service_find(
+            $conversation_id,
+            $user_id
+        );
+
+
+    if (empty($result['ok'])) {
+
+        $status =
+            (int) (
+                $result['status']
+                ?? 500
+            );
+
+        $message =
+            (string) (
+                $result['message']
+                ?? 'Unable to retrieve conversation.'
+            );
+
+        $errors =
+            is_array($result['errors'] ?? null)
+            ? $result['errors']
+            : [];
+
+        if ($status === 404) {
+            response_not_found($message);
+        }
+
+        if ($status === 403) {
+            response_forbidden($message);
+        }
+
+        if ($status === 401) {
+            response_unauthorized($message);
+        }
+
+        if ($status === 422) {
+            response_validation_error($errors, $message);
+        }
+
+        response_server_error($message);
+    }
+
+
+    response_success(
+        $result['conversation'] ?? null,
+        'Conversation retrieved successfully.'
+    );
 }
 
 
@@ -1220,6 +1224,15 @@ function conversation_controller_dispatch(
         case 'index':
         case 'list':
             conversation_controller_list();
+            break;
+
+
+        case 'show':
+        case 'view':
+        case 'find':
+            conversation_controller_show(
+                $conversation_id
+            );
             break;
 
 

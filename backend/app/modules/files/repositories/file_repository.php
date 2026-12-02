@@ -105,7 +105,7 @@ function file_repository_create( array $data ): array|int|false {
 
         $id =
             (int)
-            $db->lastInsertId();
+            db_last_insert_id();
 
 
         return array_merge(
@@ -481,7 +481,7 @@ function file_repository_delete(
 
 
         return
-            $statement->rowCount() > 0;
+            db_row_count($statement) > 0;
 
     } catch (Throwable $e) {
 
@@ -616,7 +616,7 @@ function file_repository_update(
 
 
         if (
-            $statement->rowCount() <= 0
+            db_row_count($statement) <= 0
         ) {
 
             return false;

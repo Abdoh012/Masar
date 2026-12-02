@@ -302,7 +302,7 @@ function student_profile_repository_update( int $student_id, array $data ): bool
 
 function student_profile_repository_delete( int $student_id ): bool {
     $statement = db_execute( " DELETE FROM student_skills WHERE student_id = ? ", [$student_id] );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 function student_profile_repository_exists( int $student_id ): bool {

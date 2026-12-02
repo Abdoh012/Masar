@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Training Repository
@@ -599,7 +600,7 @@ $data['specialization_id']
         $status_value,
 
         $status_value === 'published'
-            ? date('Y-m-d H:i:s')
+            ? date_now()
             : null,
 
         $data['start_date']
@@ -611,7 +612,7 @@ $data['specialization_id']
             ?? null,
 
         $status_value === 'closed'
-            ? date('Y-m-d H:i:s')
+            ? date_now()
             : null,
 
         $data['location']
@@ -624,7 +625,7 @@ $data['specialization_id']
         $params
     );
 
-    if ($statement->rowCount() < 1) {
+    if (db_row_count($statement) < 1) {
         return null;
     }
 
@@ -766,7 +767,7 @@ function training_repository_update(
         $params
     );
 
-    if ($statement->rowCount() < 1) {
+    if (db_row_count($statement) < 1) {
         return false;
     }
 
@@ -850,7 +851,7 @@ function training_repository_delete(
         $sql,
         [$training_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -883,7 +884,7 @@ function training_repository_close(
         $sql,
         [$training_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -916,7 +917,7 @@ function training_repository_reopen(
         $sql,
         [$training_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -949,7 +950,7 @@ function training_repository_publish(
         $sql,
         [$training_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -1652,7 +1653,7 @@ function training_repository_update_status(
             $training_id
         ]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -1691,7 +1692,7 @@ function training_repository_increment_capacity(
             $training_id
         ]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -1736,7 +1737,7 @@ function training_repository_decrement_capacity(
             $training_id
         ]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -1814,7 +1815,7 @@ function training_repository_saved_remove(
         ]
     );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 

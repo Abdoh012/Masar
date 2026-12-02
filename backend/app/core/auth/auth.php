@@ -12,6 +12,8 @@
 
 require_once __DIR__ . '/../database/query.php';
 require_once __DIR__ . '/../http/request.php';
+require_once __DIR__ . '/../../config/constants.php';
+require_once __DIR__ . '/../../shared/functions/authorization.php';
 
 $GLOBALS['authenticated_user'] = null;
 
@@ -124,7 +126,7 @@ function auth_require(): array
     $user = auth_user();
 
     if ($user === null) {
-        throw new RuntimeException('Authentication required.');
+        throw new RuntimeException(MSG_AUTH_AUTHENTICATION_REQUIRED);
     }
 
     return $user;
@@ -147,7 +149,7 @@ function auth_require_role(string $role): array
     $user = auth_require();
 
     if (($user['role'] ?? null) !== $role) {
-        throw new RuntimeException('You do not have permission to perform this action.');
+        throw new RuntimeException(MSG_AUTH_PERMISSION_DENIED);
     }
 
     return $user;
@@ -158,7 +160,7 @@ function auth_require_student(): array
     $user = auth_require();
 
     if (!is_student_role($user['role'] ?? null)) {
-        throw new RuntimeException('You do not have permission to perform this action.');
+        throw new RuntimeException(MSG_AUTH_PERMISSION_DENIED);
     }
 
     return $user;
@@ -169,7 +171,7 @@ function auth_require_company(): array
     $user = auth_require();
 
     if (!is_company_role($user['role'] ?? null)) {
-        throw new RuntimeException('You do not have permission to perform this action.');
+        throw new RuntimeException(MSG_AUTH_PERMISSION_DENIED);
     }
 
     return $user;
@@ -180,7 +182,7 @@ function auth_require_admin(): array
     $user = auth_require();
 
     if (!is_admin_role($user['role'] ?? null)) {
-        throw new RuntimeException('You do not have permission to perform this action.');
+        throw new RuntimeException(MSG_AUTH_PERMISSION_DENIED);
     }
 
     return $user;
@@ -191,7 +193,7 @@ function auth_require_super_admin(): array
     $user = auth_require();
 
     if (!is_super_admin_role($user['role'] ?? null)) {
-        throw new RuntimeException('You do not have permission to perform this action.');
+        throw new RuntimeException(MSG_AUTH_PERMISSION_DENIED);
     }
 
     return $user;
@@ -224,7 +226,7 @@ function auth_require_permission(string $permission): array
     $user = auth_require();
 
     if (!auth_user_has_permission($user, $permission)) {
-        throw new RuntimeException('You do not have permission to perform this action.');
+        throw new RuntimeException(MSG_AUTH_PERMISSION_DENIED);
     }
 
     return $user;

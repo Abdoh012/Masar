@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Message Repository
@@ -123,6 +124,38 @@ function message_repository_fetch_one(
     return $row !== false
         ? $row
         : null;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Attach Viewer Ownership
+|--------------------------------------------------------------------------
+|
+| Message ownership is viewer-relative, so it is derived here from the stored
+| sender id and the authenticated user id only. It is never accepted from
+| client input and adds no database query.
+*/
+
+function message_repository_with_ownership(
+    array $message,
+    int $viewer_user_id
+): array {
+
+    $sender_id =
+        (int) (
+            $message['sender_user_id']
+            ?? $message['sender_id']
+            ?? 0
+        );
+
+
+    $message['is_own'] =
+        $sender_id > 0 &&
+        $sender_id === (int) $viewer_user_id;
+
+
+    return $message;
 }
 
 
@@ -453,7 +486,7 @@ function message_repository_list(
 
     $messages =
         array_map(
-            static function (array $row): array {
+            static function (array $row) use ($user_id): array {
 
                 $row['id'] =
                     (int) $row['id'];
@@ -470,7 +503,11 @@ function message_repository_list(
                 $row['is_read'] =
                     (int) $row['is_read'];
 
-                return $row;
+
+                return message_repository_with_ownership(
+                    $row,
+                    $user_id
+                );
             },
             $rows
         );
@@ -539,42 +576,54 @@ function message_repository_find_for_user(
     }
 
 
-    return message_repository_fetch_one(
-        "
-        SELECT
-            m.*,
-            m.sender_user_id AS sender_id
-        FROM messages m
+    $message =
+        message_repository_fetch_one(
+            "
+            SELECT
+                m.*,
+                m.sender_user_id AS sender_id
+            FROM messages m
 
-        INNER JOIN conversations c
-            ON c.id = m.conversation_id
+            INNER JOIN conversations c
+                ON c.id = m.conversation_id
 
-        WHERE m.id = :message_id
-          AND (
-              c.student_id IN (
-                  SELECT s.id
-                  FROM students s
-                  WHERE s.user_id = :student_user_id
+            WHERE m.id = :message_id
+              AND (
+                  c.student_id IN (
+                      SELECT s.id
+                      FROM students s
+                      WHERE s.user_id = :student_user_id
+                  )
+                  OR
+                  c.company_id IN (
+                      SELECT co.id
+                      FROM companies co
+                      WHERE co.user_id = :company_user_id
+                  )
               )
-              OR
-              c.company_id IN (
-                  SELECT co.id
-                  FROM companies co
-                  WHERE co.user_id = :company_user_id
-              )
-          )
-        LIMIT 1
-        ",
-        [
-            ':message_id' =>
-                $message_id,
+            LIMIT 1
+            ",
+            [
+                ':message_id' =>
+                    $message_id,
 
-            ':student_user_id' =>
-                $user_id,
+                ':student_user_id' =>
+                    $user_id,
 
-            ':company_user_id' =>
-                $user_id
-        ]
+                ':company_user_id' =>
+                    $user_id
+            ]
+        );
+
+
+    if ($message === null) {
+        return null;
+    }
+
+
+    return message_repository_with_ownership(
+        $message,
+        $user_id
     );
 }
 
@@ -672,7 +721,7 @@ function message_repository_create(
 
 
                 $id =
-                    (int) $db->lastInsertId();
+                    (int) db_last_insert_id();
 
 
                 if ($id <= 0) {
@@ -707,7 +756,7 @@ function message_repository_create(
                         'id'            => $id,
                         'body'          => $body,
                         'sender_user_id'=> $sender_id,
-                        'created_at'    => date('Y-m-d H:i:s'),
+                        'created_at'    => date_now(),
                     ];
 
 
@@ -723,7 +772,7 @@ function message_repository_create(
                         'conversation_id' => $conversation_id,
                         'sender_user_id'  => $sender_id,
                         'body'            => $created['body'] ?? $body,
-                        'created_at'      => $created['created_at'] ?? date('Y-m-d H:i:s'),
+                        'created_at'      => $created['created_at'] ?? date_now(),
                     ]
                 );
 
@@ -748,7 +797,7 @@ function message_repository_create(
                         null,
 
                     'created_at' =>
-                        date('Y-m-d H:i:s')
+                        date_now()
                 ];
             }
         );
@@ -870,7 +919,7 @@ function message_repository_update(
         $stmt->execute($params);
 
         return
-            $stmt->rowCount() > 0;
+            db_row_count($stmt) > 0;
 
     } catch (Throwable $e) {
 
@@ -944,7 +993,7 @@ function message_repository_edit(
                     );
 
 
-                    if ($stmt->rowCount() !== 1) {
+                    if (db_row_count($stmt) !== 1) {
                         throw new RuntimeException(
                             'Message edit affected no rows.'
                         );
@@ -969,7 +1018,7 @@ function message_repository_edit(
                             'conversation_id' => $conversation_id,
                             'sender_user_id'  => $sender_id,
                             'body'            => (string) ($updated['body'] ?? $body),
-                            'created_at'      => (string) ($updated['created_at'] ?? date('Y-m-d H:i:s')),
+                            'created_at'      => (string) ($updated['created_at'] ?? date_now()),
                         ]
                     );
 
@@ -1051,7 +1100,7 @@ function message_repository_delete_for_conversation(
                     );
 
 
-                    if (!($stmt->rowCount() > 0)) {
+                    if (!(db_row_count($stmt) > 0)) {
                         throw new RuntimeException(
                             'Message delete affected no rows.'
                         );
@@ -1070,7 +1119,7 @@ function message_repository_delete_for_conversation(
                             'conversation_id' => $conversation_id,
                             'sender_user_id'  => $sender_id,
                             'body'            => '',
-                            'created_at'      => date('Y-m-d H:i:s'),
+                            'created_at'      => date_now(),
                         ]
                     );
 
@@ -1144,7 +1193,7 @@ function message_repository_delete(
 
 
         return
-            $stmt->rowCount() > 0;
+            db_row_count($stmt) > 0;
 
     } catch (Throwable $e) {
 
@@ -1484,8 +1533,20 @@ function message_repository_search(
         " LIMIT {$limit}";
 
 
-    return message_repository_fetch_all(
-        $sql,
-        $params
+    $rows =
+        message_repository_fetch_all(
+            $sql,
+            $params
+        );
+
+
+    return array_map(
+        static function (array $row) use ($user_id): array {
+            return message_repository_with_ownership(
+                $row,
+                $user_id
+            );
+        },
+        $rows
     );
 }

@@ -27,6 +27,8 @@ require_once __DIR__ . '/../repositories/oauth_state_repository.php';
 require_once __DIR__ . '/../../companies/repositories/company_repository.php';
 require_once __DIR__ . '/../../companies/services/company_service.php';
 require_once __DIR__ . '/../../students/services/student_service.php';
+require_once __DIR__ . '/../../../core/helpers/env.php';
+require_once __DIR__ . '/../../../core/http/request.php';
 
 require_once __DIR__ . '/../../../core/auth/token.php';
 require_once __DIR__ . '/../../../core/auth/password.php';
@@ -61,9 +63,9 @@ function auth_verify_password(string $password, string $password_hash): bool {
 
 function auth_google_config(): array {
     return [
-        'client_id' => getenv('GOOGLE_CLIENT_ID') ?: '',
-        'client_secret' => getenv('GOOGLE_CLIENT_SECRET') ?: '',
-        'redirect_uri' => getenv('GOOGLE_REDIRECT_URI') ?: (getenv('APP_URL') ? rtrim(getenv('APP_URL'), '/') . '/api/v1/auth/google/callback' : ''),
+        'client_id' => (string) env('GOOGLE_CLIENT_ID', ''),
+        'client_secret' => (string) env('GOOGLE_CLIENT_SECRET', ''),
+        'redirect_uri' => (string) env('GOOGLE_REDIRECT_URI', '') ?: (rtrim((string) env('APP_URL', 'http://localhost'), '/') . '/api/v1/auth/google/callback'),
         'scopes' => [
             'https://www.googleapis.com/auth/userinfo.email',
             'https://www.googleapis.com/auth/userinfo.profile',
@@ -122,7 +124,7 @@ function auth_service_google_authorization_url(): array {
         return [ 'error' => true, 'status' => 500, 'message' => 'Google OAuth is not configured properly.' ];
     }
 
-    $state = bin2hex(random_bytes(16));
+    $state = token_generate();
 
     $stored = oauth_state_repository_create($state, 600);
 
@@ -193,7 +195,7 @@ function auth_service_google_callback(string $code, ?string $client_state = null
     $user = auth_repository_find_user_by_email($email);
 
     if ($user === null) {
-        $password = bin2hex(random_bytes(16));
+        $password = password_generate_temporary();
         $password_hash = auth_hash_password($password);
         $user_id = auth_repository_create_user([
             'email' => $email,
@@ -292,8 +294,8 @@ if ($user_id === false) {
             'user' => auth_sanitize_user($user),
             'token' => $access_token,
             'token_type' => 'bearer',
-            'expires_in' => (int) (getenv('JWT_ACCESS_TTL') ?: 3600),
-            'refresh_expires_in' => (int) (getenv('JWT_REFRESH_TTL') ?: 2592000),
+            'expires_in' => (int) (env('JWT_ACCESS_TTL', 3600)),
+            'refresh_expires_in' => (int) (env('JWT_REFRESH_TTL', 2592000)),
         ],
         'jwt' => [
             'access_token' => $access_token,
@@ -410,7 +412,7 @@ function auth_register_user(array $data): array
             // 🔐 Create verification token and send verification email
             $verification_token = auth_repository_create_verification_token($created_user_id);
             $verification_expires_at = date('Y-m-d H:i:s', time() + (60 * 60 * 24)); // 24 hours
-            $app_url = getenv('APP_URL') ?: 'http://localhost';
+            $app_url = (string) env('APP_URL', 'http://localhost');
             $verify_url = rtrim($app_url, '/') . '/api/v1/auth/verify-email?token=' . urlencode($verification_token);
 
             if ($role === USER_ROLE_STUDENT) {
@@ -511,7 +513,7 @@ function auth_service_login_user( array $data, ?int $remember_seconds = null ): 
     $user = auth_repository_find_user_by_email( $email );
 
     if ( !$user ) {
-        return [ 'error'   => true, 'status'  => 401, 'message' => 'Invalid email or password.', ];
+        return [ 'error'   => true, 'status'  => 401, 'message' => MSG_AUTH_INVALID_EMAIL_OR_PASSWORD, ];
     }
 
     if ( is_company_role($user['role'] ?? null) && is_pending_user_status($user['status'] ?? null) ) {
@@ -523,7 +525,7 @@ function auth_service_login_user( array $data, ?int $remember_seconds = null ): 
     }
 
     if ( !auth_verify_password( $password, $user['password_hash'] ) ) {
-        return [ 'error'   => true, 'status'  => 401, 'message' => 'Invalid email or password.', ];
+        return [ 'error'   => true, 'status'  => 401, 'message' => MSG_AUTH_INVALID_EMAIL_OR_PASSWORD, ];
     }
 
     if ( is_company_role($user['role'] ?? null) ) {
@@ -539,10 +541,10 @@ function auth_service_login_user( array $data, ?int $remember_seconds = null ): 
 
         $approval_status = $company['approval_status'] ?? null;
 
-        if ( $approval_status !== 'approved' ) {
+        if ( $approval_status !== COMPANY_STATUS_APPROVED ) {
             $message = 'Your company registration is pending approval.';
 
-            if ( $approval_status === 'rejected' ) {
+            if ( $approval_status === COMPANY_STATUS_REJECTED ) {
                 $message = 'Your company registration was rejected. Please contact support for next steps.';
             }
 
@@ -558,8 +560,8 @@ return [
 
     $access_token = jwt_issue_access_token($user);
     $refresh_token = jwt_issue_refresh_token($user);
-    $access_ttl = function_exists('jwt_access_ttl') ? jwt_access_ttl() : (int) (getenv('JWT_ACCESS_TTL') ?: 3600);
-    $refresh_ttl = function_exists('jwt_refresh_ttl') ? jwt_refresh_ttl() : (int) (getenv('JWT_REFRESH_TTL') ?: 2592000);
+    $access_ttl = function_exists('jwt_access_ttl') ? jwt_access_ttl() : (int) env('JWT_ACCESS_TTL', 3600);
+    $refresh_ttl = function_exists('jwt_refresh_ttl') ? jwt_refresh_ttl() : (int) env('JWT_REFRESH_TTL', 2592000);
 
     return [
         'data' => [
@@ -728,7 +730,7 @@ function auth_send_password_reset_otp( array $data ): array {
         return [ 'error' => true, 'status' => 500, 'message' => 'Unable to create password reset request.' ];
     }
 
-    $app_url = getenv('APP_URL') ?: 'http://localhost';
+    $app_url = (string) env('APP_URL', 'http://localhost');
     $resend_url = rtrim($app_url, '/') . '/api/v1/auth/resend-reset-otp?email=' . urlencode($email);
 
     $reset_subject = 'Reset your MASAR password';
@@ -992,7 +994,7 @@ function auth_change_email(int $user_id, string $new_email): array {
         }
         // If the email is the same but not verified, send a new verification email
         $token = auth_repository_create_verification_token($user_id);
-        $app_url = getenv('APP_URL') ?: 'http://localhost';
+        $app_url = (string) env('APP_URL', 'http://localhost');
         $verify_url = rtrim($app_url, '/') . '/api/v1/auth/verify-email?token=' . urlencode($token);
         $email_sent = auth_send_verification_email($user['email'], $user['role'] ?? 'student', $token, $verify_url);
 
@@ -1018,7 +1020,7 @@ function auth_change_email(int $user_id, string $new_email): array {
 
     // Create new verification token for the new email
     $token = auth_repository_create_verification_token($user_id);
-    $app_url = getenv('APP_URL') ?: 'http://localhost';
+    $app_url = (string) env('APP_URL', 'http://localhost');
     $verify_url = rtrim($app_url, '/') . '/api/v1/auth/verify-email?token=' . urlencode($token);
     $email_sent = auth_send_verification_email($new_email, $user['role'] ?? 'student', $token, $verify_url);
 

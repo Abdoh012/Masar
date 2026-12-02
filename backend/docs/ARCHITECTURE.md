@@ -41,13 +41,50 @@ for third-party libraries.
 | Repositories | `app/modules/*/repositories` | All database access via `db_execute` / `db_fetch_*` / transactions. |
 | Validators | `app/modules/*/validators` | Structure-only validation (not present in every module). |
 | Enums | `app/shared/enums` | Canonical status/type values; never hardcode status strings. |
-| HTTP | `app/core/http` | Request helpers and the response envelope. |
+| HTTP | `app/core/http` | Request helpers (`request_*`) and the response envelope (`response_*`). |
 | Middleware | `app/core/middleware` | Auth, RBAC gates, CSRF, CORS, security headers. |
 | Errors/Logging | `app/core/errors`, `app/core/logging` | Global handlers, safe messages, `storage/logs`. |
 
 Dependency direction is always inward: **route -> controller -> service ->
 repository -> database**. Cross-module calls are allowed only when needed
 (for example, `auth` calling `companies`/`students` services).
+
+### Request layer
+
+`app/core/http/request.php` is the single source for reading request data: every
+consumer calls its procedural helpers. There is no other `php://input` reader in
+the application; direct superglobal reads are limited to the documented
+exceptions (the front controller's pre-load debug logging, the WebSocket CLI
+guard, and legacy fallback code in the certificate controllers).
+
+Responsibilities and the helper that covers each:
+
+| Responsibility | Helper(s) |
+| --- | --- |
+| HTTP method | `request_method()` |
+| URI / path | `request_uri()`, `request_path()` |
+| Base URL | `request_base_url()`, `request_base_path()` |
+| Query parameters | `request_query()`, `request_get()`, `request_get_int()` |
+| Request body (raw) | `request_raw_body()` |
+| JSON body | `request_json()` |
+| Form + JSON input | `request_input()` |
+| Multipart (incl. non-POST) | `request_parse_multipart_input()` |
+| Uploaded files | `request_file()`, `request_files()`, `request_has_file()` |
+| Headers | `request_header()`, `request_authorization()`, `request_bearer_token()` |
+| Cookies | `request_cookie()` |
+| Client info | `request_ip()`, `request_user_agent()` |
+| Route parameters | `request_route()` |
+
+Notes:
+
+- **Multipart for non-POST:** PHP populates `$_POST`/`$_FILES` only for POST
+  requests; `request_parse_multipart_input()` mirrors the native layout for
+  other methods (e.g. the PUT multipart academic-status endpoint). Flat fields
+  only.
+- **To add new request data access:** call the appropriate helper above. Do not
+  read `$_GET`, `$_POST`, `$_FILES`, `$_COOKIE`, `$_SERVER` or `php://input`
+  directly (the exceptions above predate the current code and are documented
+  in `docs/REQUEST_PHP_COMPLETE_AUDIT_REPORT.md`).
 
 ## Request lifecycle
 

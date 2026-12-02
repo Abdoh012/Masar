@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../core/database/query.php';
 
 /**
  * MASAR - Certificate Repository
@@ -549,7 +550,7 @@ $allowed = [
     );
 
     $id =
-        (int) $db->lastInsertId();
+        (int) db_last_insert_id();
 
     if ($id <= 0) {
         return null;

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Admin Service
@@ -311,7 +312,7 @@ class AdminService
             'status' => 'operational',
 
             'timestamp' =>
-                date('Y-m-d H:i:s'),
+                date_now(),
 
             'php_version' =>
                 PHP_VERSION,
@@ -726,7 +727,7 @@ class AdminService
             empty($activity['created_at'])
         ) {
             $activity['created_at'] =
-                date('Y-m-d H:i:s');
+                date_now();
         }
 
         return $activity;
@@ -776,22 +777,3 @@ function admin_statistics(
             ->statistics($context);
 }
 
-function admin_pending_summary(
-    array $context = []
-): array {
-    return
-        (new AdminService())
-            ->pendingSummary($context);
-}
-
-function admin_recent_activity(
-    array $context = [],
-    int $limit = 20
-): array {
-    return
-        (new AdminService())
-            ->recentActivity(
-                $context,
-                $limit
-            );
-}

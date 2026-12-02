@@ -15,6 +15,7 @@
  */
 
 require_once __DIR__ . '/../../../core/validation/rules.php';
+require_once __DIR__ . '/../../../core/helpers/string.php';
 
 function student_validator_create(array $data): array
 {
@@ -125,7 +126,7 @@ function student_validator_skills(mixed $skills): array
         if ( ! is_string($skill) && ! is_numeric($skill) ) {
             continue;
         }
-        $normalized[] = strtolower( trim( (string) $skill ) );
+        $normalized[] = string_lower( $skill );
     }
 
     if ( count($normalized) !== count( array_unique( $normalized ) ) ) {

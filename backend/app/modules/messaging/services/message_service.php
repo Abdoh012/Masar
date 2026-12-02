@@ -413,7 +413,10 @@ function message_service_create(
     }
 
 
-    return $message;
+    return message_repository_with_ownership(
+        $message,
+        $sender_id
+    );
 }
 
 
@@ -580,7 +583,10 @@ function message_service_edit(
 
     return [
         'ok'      => true,
-        'message' => $updated,
+        'message' => message_repository_with_ownership(
+            $updated,
+            $user_id
+        ),
     ];
 }
 

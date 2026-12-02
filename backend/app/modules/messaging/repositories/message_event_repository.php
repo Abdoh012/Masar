@@ -129,7 +129,7 @@ function message_event_repository_discard_pending(): int
              WHERE dispatched_at IS NULL'
         );
 
-    return $statement->rowCount();
+    return db_row_count($statement);
 }
 
 

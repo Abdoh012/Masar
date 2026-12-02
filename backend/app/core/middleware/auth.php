@@ -40,7 +40,7 @@ function middleware_auth(): array
     if (!token_authenticate_request()) {
 
         response_unauthorized(
-            'Authentication required.'
+            MSG_AUTH_AUTHENTICATION_REQUIRED
         );
     }
 

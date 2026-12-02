@@ -20,11 +20,6 @@
 */
 
 require_once __DIR__ . '/../repositories/conversation_repository.php';
-
-if (!defined('CONVERSATION_PAGE_DEFAULT_LIMIT')) {
-    define('CONVERSATION_PAGE_DEFAULT_LIMIT', 20);
-}
-
 require_once __DIR__ . '/../../training/repositories/application_repository.php';
 require_once __DIR__ . '/../../training/repositories/training_repository.php';
 require_once __DIR__ . '/../../students/repositories/student_repository.php';
@@ -133,7 +128,7 @@ function conversation_service_application_is_accepted(
             )
         );
 
-    return $status === 'accepted';
+    return $status === APPLICATION_STATUS_ACCEPTED;
 }
 
 
@@ -286,6 +281,39 @@ function conversation_service_messaging_blocked_reason(
 
 /*
 |--------------------------------------------------------------------------
+| Company Image Normalization
+|--------------------------------------------------------------------------
+|
+| `company_image` is the conversation's own company's relative storage path
+| (null when the company has no logo). Empty values are normalized to null;
+| no other fields are touched. Shared by the list and single-conversation
+| endpoints so the object shape stays identical.
+*/
+
+function conversation_service_normalize_company_image(
+    array $conversation
+): array {
+
+    if (!isset($conversation['company_image'])) {
+        return $conversation;
+    }
+
+    $image =
+        trim(
+            (string) $conversation['company_image']
+        );
+
+    $conversation['company_image'] =
+        $image === ''
+            ? null
+            : $image;
+
+    return $conversation;
+}
+
+
+/*
+|--------------------------------------------------------------------------
 | List Conversations
 |--------------------------------------------------------------------------
 */
@@ -364,26 +392,16 @@ function conversation_service_list(
 
 
     /*
-     * `company_image` is the conversation's own company's relative storage
-     * path (null when the company has no logo). Empty values are normalized
-     * to null; no other fields are touched.
+     * `company_image` normalization lives in one helper so the list and the
+     * single-conversation endpoint cannot diverge.
      */
 
     foreach ($items as &$item) {
 
-        if (!isset($item['company_image'])) {
-            continue;
-        }
-
-        $image =
-            trim(
-                (string) $item['company_image']
+        $item =
+            conversation_service_normalize_company_image(
+                $item
             );
-
-        $item['company_image'] =
-            $image === ''
-                ? null
-                : $image;
     }
     unset($item);
 
@@ -398,6 +416,98 @@ function conversation_service_list(
             'limit'  => $limit,
             'offset' => $offset,
         ],
+    ];
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Find Conversation
+|--------------------------------------------------------------------------
+|
+| Single-conversation read used by GET /conversations/{id}. Returns the
+| same object shape as one item of conversation_service_list(), but scoped
+| to one id with no pagination and no message collection.
+*/
+
+function conversation_service_find(
+    int $conversation_id,
+    int $user_id
+): array {
+
+    if (
+        $conversation_id <= 0 ||
+        $user_id <= 0
+    ) {
+
+        return [
+            'ok'      => false,
+            'status'  => 404,
+            'message' => 'Conversation not found.',
+            'errors'  => [],
+        ];
+    }
+
+
+    /*
+     * Reuse the module's single authorization boundary: existence,
+     * student/company participation and application-level authorization.
+     * It preserves the documented disclosure policy (404 when missing,
+     * 403 when the conversation exists but the user may not access it).
+     */
+
+    $access =
+        conversation_service_access(
+            $conversation_id,
+            $user_id
+        );
+
+
+    if (empty($access['ok'])) {
+        return $access;
+    }
+
+
+    try {
+
+        $conversation =
+            conversation_repository_find_details_for_user(
+                $conversation_id,
+                $user_id
+            );
+
+    } catch (Throwable $exception) {
+
+        if (function_exists('logger_exception')) {
+            logger_exception($exception);
+        }
+
+        return [
+            'ok'      => false,
+            'status'  => 500,
+            'message' => 'Unable to retrieve conversation.',
+            'errors'  => [],
+        ];
+    }
+
+
+    if (!$conversation) {
+
+        return [
+            'ok'      => false,
+            'status'  => 404,
+            'message' => 'Conversation not found.',
+            'errors'  => [],
+        ];
+    }
+
+
+    return [
+        'ok'           => true,
+        'conversation' =>
+            conversation_service_normalize_company_image(
+                $conversation
+            ),
     ];
 }
 

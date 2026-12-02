@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Appeal Admin Service
@@ -256,7 +257,7 @@ class AppealAdminService
     ): mixed {
         return $this->changeStatus(
             $appealId,
-            'approved',
+            APPEAL_STATUS_APPROVED,
             $note,
             $context
         );
@@ -277,7 +278,7 @@ class AppealAdminService
 
         return $this->changeStatus(
             $appealId,
-            'rejected',
+            APPEAL_STATUS_REJECTED,
             $reason,
             $context
         );
@@ -289,7 +290,7 @@ class AppealAdminService
     ): mixed {
         return $this->changeStatus(
             $appealId,
-            'under_review',
+            APPEAL_STATUS_UNDER_REVIEW,
             '',
             $context
         );
@@ -301,7 +302,7 @@ class AppealAdminService
     ): mixed {
         return $this->changeStatus(
             $appealId,
-            'pending',
+            APPEAL_STATUS_PENDING,
             '',
             $context
         );
@@ -340,10 +341,10 @@ class AppealAdminService
             );
 
         $allowedStatuses = [
-            'pending',
-            'under_review',
-            'approved',
-            'rejected',
+            APPEAL_STATUS_PENDING,
+            APPEAL_STATUS_UNDER_REVIEW,
+            APPEAL_STATUS_APPROVED,
+            APPEAL_STATUS_REJECTED,
             'cancelled'
         ];
 
@@ -360,7 +361,7 @@ class AppealAdminService
         }
 
         if (
-            $status === 'rejected' &&
+            $status === APPEAL_STATUS_REJECTED &&
             trim($note) === ''
         ) {
             throw new InvalidArgumentException(
@@ -972,7 +973,7 @@ class AppealAdminService
                 ),
             'metadata' => $metadata,
             'created_at' =>
-                date('Y-m-d H:i:s')
+                date_now()
         ];
 
         try {

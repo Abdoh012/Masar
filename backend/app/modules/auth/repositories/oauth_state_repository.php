@@ -11,10 +11,11 @@
  */
 
 require_once __DIR__ . '/../../../core/database/query.php';
+require_once __DIR__ . '/../../../core/auth/token.php';
 
 function oauth_state_repository_nonce(string $state): string
 {
-    return hash('sha256', $state);
+    return token_hash($state);
 }
 
 function oauth_state_repository_purge_expired(): void
@@ -35,7 +36,7 @@ function oauth_state_repository_create(string $state, int $ttl_seconds = 600): b
         ]
     );
 
-    return $statement->rowCount() === 1;
+    return db_row_count($statement) === 1;
 }
 
 function oauth_state_repository_validate_and_consume(string $state): bool
@@ -74,5 +75,5 @@ function oauth_state_repository_validate_and_consume(string $state): bool
         ['id' => (int) $row['id']]
     );
 
-    return $statement->rowCount() === 1;
+    return db_row_count($statement) === 1;
 }

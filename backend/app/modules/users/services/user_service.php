@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
     /**
  * MASAR - User Service
@@ -339,7 +340,7 @@ function user_delete_account(int $user_id): array
     // Audit log the deletion with backup data
     if (function_exists('audit_log_user_action')) {
         audit_log_user_action('user_deleted', 'user', $user_id, $user_backup, [
-            'deleted_at' => date('Y-m-d H:i:s'),
+            'deleted_at' => date_now(),
             'previous_status' => $user['status'] ?? null,
             'new_status' => 'deleted',
         ], $user);

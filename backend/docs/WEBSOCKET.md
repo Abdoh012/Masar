@@ -188,13 +188,16 @@ messages created after their subscription baseline:
     "message_id": 1234,
     "sender_user_id": 100532,
     "body": "Hello!",
-    "created_at": "2026-11-20 10:15:00"
+    "created_at": "2026-11-20 10:15:00",
+    "is_own": true
   }
 }
 ```
 
 The payload intentionally contains no email, token, database metadata or other
-private information. `event_id` can be used by clients to deduplicate.
+private information. `event_id` can be used by clients to deduplicate. `is_own`
+is resolved per connection: the same event is `is_own: true` for the sender's
+socket and `is_own: false` for the other participant's socket.
 
 ### `message.updated`
 
@@ -211,7 +214,8 @@ and the database update commits:
     "body": "Updated message content.",
     "is_edited": true,
     "created_at": "2026-11-20 18:10:03",
-    "updated_at": "2026-11-20 21:00:00"
+    "updated_at": "2026-11-20 21:00:00",
+    "is_own": false
   }
 }
 ```
@@ -219,6 +223,8 @@ and the database update commits:
 Notes:
 * The message `id` is unchanged; `created_at` is unchanged; `is_edited` is
   `true`.
+* `is_own` is resolved per connection from the authenticated socket user, so
+  the sender receives `true` and the other participant receives `false`.
 * Only participants of the conversation receive it. Unauthorized connections
   receive nothing.
 * Never published before the edit transaction commits; a failed edit produces

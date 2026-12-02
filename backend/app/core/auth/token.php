@@ -1,5 +1,5 @@
 <?php
-
+require_once __DIR__ . '/../database/query.php';
 /**
  * MASAR Authentication Token Helper
  *
@@ -218,7 +218,7 @@ function token_revoke(
         ]
     );
 
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -270,7 +270,7 @@ function token_revoke_all_for_user(
         ]
     );
 
-    return $statement->rowCount();
+    return db_row_count($statement);
 }
 
 
@@ -296,5 +296,5 @@ function token_delete_expired(): int
         ]
     );
 
-    return $statement->rowCount();
+    return db_row_count($statement);
 }

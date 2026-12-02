@@ -7,6 +7,7 @@
  */
 
 require_once __DIR__ . '/../services/lookup_service.php';
+require_once __DIR__ . '/../../../core/http/response.php';
 
 function lookup_controller_respond(array $result, int $success_status = 200): void
 {

@@ -2,20 +2,22 @@
 
 require_once __DIR__ . '/../http/request.php';
 require_once __DIR__ . '/../http/response.php';
+require_once __DIR__ . '/../../core/helpers/env.php';
+require_once __DIR__ . '/../auth/token.php';
 
 function csrf_cookie_name(): string
 {
-    return getenv('CSRF_COOKIE_NAME') ?: 'csrf_token';
+    return (string) env('CSRF_COOKIE_NAME', 'csrf_token');
 }
 
 function csrf_header_name(): string
 {
-    return getenv('CSRF_HEADER_NAME') ?: 'X-CSRF-Token';
+    return (string) env('CSRF_HEADER_NAME', 'X-CSRF-Token');
 }
 
 function csrf_generate_token(): string
 {
-    return bin2hex(random_bytes(32));
+    return token_generate();
 }
 
 function csrf_set_cookie(string $token): void
@@ -28,7 +30,7 @@ function csrf_set_cookie(string $token): void
         time() + 60 * 60 * 12,
         '/',
         '',
-        (bool) ($app_config['auth']['cookie_secure'] ?? filter_var(getenv('SECURE_COOKIES') ?: false, FILTER_VALIDATE_BOOLEAN)),
+        (bool) ($app_config['auth']['cookie_secure'] ?? filter_var(env('SECURE_COOKIES', false), FILTER_VALIDATE_BOOLEAN)),
         false,
         'Lax'
     );

@@ -6,27 +6,7 @@
  * Validation layer for messaging operations.
  */
 
-
-/*
-|--------------------------------------------------------------------------
-| Constants
-|--------------------------------------------------------------------------
-*/
-
-if (!defined('MESSAGE_MAX_LENGTH')) {
-    define(
-        'MESSAGE_MAX_LENGTH',
-        5000
-    );
-}
-
-if (!defined('MESSAGE_PAGE_DEFAULT_LIMIT')) {
-    define('MESSAGE_PAGE_DEFAULT_LIMIT', 12);
-}
-
-if (!defined('MESSAGE_PAGE_MAX_LIMIT')) {
-    define('MESSAGE_PAGE_MAX_LIMIT', 20);
-}
+require_once __DIR__ . '/../../../core/helpers/env.php';
 
 
 /*
@@ -1414,8 +1394,7 @@ function message_validator_query_date(
     $timezone =
         new DateTimeZone(
             (string) (
-                getenv('APP_TIMEZONE')
-                ?: 'Africa/Cairo'
+                env('APP_TIMEZONE', 'Africa/Cairo')
             )
         );
 

@@ -7,6 +7,9 @@
  * exceptions and important system events.
  */
 
+require_once __DIR__ . '/../http/request.php';
+require_once __DIR__ . '/../errors/error_handler.php';
+
 
 /*
 |--------------------------------------------------------------------------
@@ -111,17 +114,23 @@ function logger_write(
     |--------------------------------------------------------------------------
     */
 
+    $is_http_request =
+        PHP_SAPI !== 'cli'
+        && PHP_SAPI !== 'phpdbg';
+
     $request_method =
-        $_SERVER['REQUEST_METHOD']
-        ?? 'CLI';
+        $is_http_request
+            ? request_method()
+            : 'CLI';
 
     $request_uri =
-        $_SERVER['REQUEST_URI']
-        ?? '';
+        $is_http_request
+            ? request_uri()
+            : '';
 
 
     $ip_address =
-        $_SERVER['REMOTE_ADDR']
+        request_ip()
         ?? '';
 
 
@@ -277,22 +286,8 @@ function logger_exception(
 
     $exception_context = [
 
-        'exception' => [
-            'type' =>
-                get_class($exception),
-
-            'message' =>
-                $exception->getMessage(),
-
-            'file' =>
-                $exception->getFile(),
-
-            'line' =>
-                $exception->getLine(),
-
-            'trace' =>
-                $exception->getTraceAsString(),
-        ],
+        'exception' =>
+            error_details($exception),
 
         'context' =>
             $context,

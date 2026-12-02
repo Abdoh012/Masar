@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - User Admin Service
@@ -18,6 +19,8 @@ $user_repository_file =
 require_once __DIR__ . '/../../../shared/functions/security.php';
 require_once __DIR__ . '/../../../shared/functions/audit.php';
 require_once __DIR__ . '/../../../core/auth/auth.php';
+require_once __DIR__ . '/../../../core/auth/password.php';
+require_once __DIR__ . '/../../../config/constants.php';
 
 if (file_exists($user_repository_file)) {
     require_once $user_repository_file;
@@ -256,7 +259,7 @@ class UserAdminService
     ): mixed {
         return $this->changeStatus(
             $userId,
-            'active',
+            USER_STATUS_ACTIVE,
             $context
         );
     }
@@ -267,7 +270,7 @@ class UserAdminService
     ): mixed {
         return $this->changeStatus(
             $userId,
-            'inactive',
+            USER_STATUS_INACTIVE,
             $context
         );
     }
@@ -278,7 +281,7 @@ class UserAdminService
     ): mixed {
         return $this->changeStatus(
             $userId,
-            'suspended',
+            USER_STATUS_SUSPENDED,
             $context
         );
     }
@@ -290,7 +293,7 @@ class UserAdminService
     ): mixed {
         $this->assertAdmin($context);
         $currentUser = function_exists('auth_user') ? auth_user() : null;
-        security_require_admin_reauth(is_array($currentUser) ? $currentUser : null, $context, 'user_status_change');
+        security_require_admin_reauth(is_array($currentUser) ? $currentUser : null, $context, AUTH_REASON_USER_STATUS_CHANGE);
 
         $userId =
             $this->validateId(
@@ -304,10 +307,10 @@ class UserAdminService
             );
 
         $allowedStatuses = [
-            'active',
-            'inactive',
-            'suspended',
-            'blocked'
+            USER_STATUS_ACTIVE,
+            USER_STATUS_INACTIVE,
+            USER_STATUS_SUSPENDED,
+            USER_STATUS_BLOCKED
         ];
 
         if (
@@ -755,9 +758,8 @@ class UserAdminService
         }
 
         $hash =
-            password_hash(
-                $password,
-                PASSWORD_DEFAULT
+            password_hash_value(
+                $password
             );
 
         try {
@@ -1024,7 +1026,7 @@ class UserAdminService
                 ),
             'metadata' => $metadata,
             'created_at' =>
-                date('Y-m-d H:i:s')
+                date_now()
         ];
 
         try {

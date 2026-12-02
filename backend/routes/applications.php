@@ -1,6 +1,7 @@
 <?php
 
-$app_config = require_once __DIR__ . '/../app/config/app.php';
+require_once __DIR__ . '/../app/shared/functions/app_config.php';
+$app_config = app_load_config();
 require_once __DIR__ . '/../app/config/constants.php';
 require_once __DIR__ . '/../app/core/http/request.php';
 require_once __DIR__ . '/../app/core/http/response.php';
@@ -66,7 +67,7 @@ $method = request_method();
 
 // POST /api/v1/applications — Apply for a training
 if ($path === '/api/v1/applications' && $method === 'POST') {
-    $content_type = $_SERVER['CONTENT_TYPE'] ?? '';
+    $content_type = request_header('Content-Type') ?? '';
     $is_multipart = str_contains(strtolower($content_type), 'multipart/form-data');
 
     if ($is_multipart) {
@@ -108,9 +109,9 @@ if ($path === '/api/v1/applications' && $method === 'POST') {
         $skills = request_input('skills') ?? [];
 
         // Resolve uploaded CV file
-        $cv_file = null;
-        if (isset($_FILES['cv']) && is_array($_FILES['cv'])) {
-            $cv_file = $_FILES['cv'];
+        $cv_file = request_file('cv');
+        if (!is_array($cv_file)) {
+            $cv_file = null;
         }
 
         // Upload CV using existing file upload logic

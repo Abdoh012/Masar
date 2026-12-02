@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Certificate Admin Service
@@ -261,7 +262,7 @@ class CertificateAdminService
     ): mixed {
         return $this->changeStatus(
             $certificateId,
-            'issued',
+            CERTIFICATE_STATUS_ISSUED,
             $context
         );
     }
@@ -279,7 +280,7 @@ class CertificateAdminService
 
         return $this->changeStatus(
             $certificateId,
-            'revoked',
+            CERTIFICATE_STATUS_REVOKED,
             $context,
             $reason
         );
@@ -310,7 +311,7 @@ class CertificateAdminService
     ): mixed {
         return $this->changeStatus(
             $certificateId,
-            'issued',
+            CERTIFICATE_STATUS_ISSUED,
             $context
         );
     }
@@ -335,12 +336,12 @@ class CertificateAdminService
             );
 
         $allowedStatuses = [
-            'pending',
-            'issued',
-            'revoked',
+            CERTIFICATE_STATUS_PENDING,
+            CERTIFICATE_STATUS_ISSUED,
+            CERTIFICATE_STATUS_REVOKED,
             'suspended',
-            'expired',
-            'cancelled'
+            CERTIFICATE_STATUS_EXPIRED,
+            CERTIFICATE_STATUS_CANCELLED
         ];
 
         if (
@@ -358,7 +359,7 @@ class CertificateAdminService
         if (
             in_array(
                 $status,
-                ['revoked', 'suspended'],
+                [CERTIFICATE_STATUS_REVOKED, 'suspended'],
                 true
             ) &&
             trim($reason) === ''
@@ -701,7 +702,7 @@ class CertificateAdminService
     ): mixed {
         return $this->changeAppealStatus(
             $appealId,
-            'approved',
+            APPEAL_STATUS_APPROVED,
             $note,
             $context
         );
@@ -720,7 +721,7 @@ class CertificateAdminService
 
         return $this->changeAppealStatus(
             $appealId,
-            'rejected',
+            APPEAL_STATUS_REJECTED,
             $reason,
             $context
         );
@@ -732,7 +733,7 @@ class CertificateAdminService
     ): mixed {
         return $this->changeAppealStatus(
             $appealId,
-            'pending',
+            APPEAL_STATUS_PENDING,
             '',
             $context
         );
@@ -758,10 +759,10 @@ class CertificateAdminService
             );
 
         $allowedStatuses = [
-            'pending',
-            'under_review',
-            'approved',
-            'rejected',
+            APPEAL_STATUS_PENDING,
+            APPEAL_STATUS_UNDER_REVIEW,
+            APPEAL_STATUS_APPROVED,
+            APPEAL_STATUS_REJECTED,
             'cancelled'
         ];
 
@@ -778,7 +779,7 @@ class CertificateAdminService
         }
 
         if (
-            $status === 'rejected' &&
+            $status === APPEAL_STATUS_REJECTED &&
             trim($note) === ''
         ) {
             throw new InvalidArgumentException(
@@ -1188,7 +1189,7 @@ class CertificateAdminService
                 ),
             'metadata' => $metadata,
             'created_at' =>
-                date('Y-m-d H:i:s')
+                date_now()
         ];
 
         try {

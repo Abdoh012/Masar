@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 /**
  * MASAR - Training Session Repository
@@ -185,7 +186,7 @@ function training_session_repository_create(
                 : null
         )
         ?? $data['trial_start_date']
-        ?? date('Y-m-d H:i:s');
+        ?? date_now();
 
     $trial_started_at =
         $data['trial_started_at']
@@ -269,7 +270,7 @@ function training_session_repository_create(
         $params
     );
 
-    if ($statement->rowCount() < 1) {
+    if (db_row_count($statement) < 1) {
         return null;
     }
 
@@ -409,7 +410,7 @@ function training_session_repository_update(
         $sql,
         $params
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -762,7 +763,7 @@ function training_session_repository_start(
         $sql,
         [$session_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -796,7 +797,7 @@ function training_session_repository_complete(
         $sql,
         [$session_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -834,7 +835,7 @@ function training_session_repository_cancel(
         $sql,
         [$session_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -864,7 +865,7 @@ function training_session_repository_delete(
         $sql,
         [$session_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -902,7 +903,7 @@ function training_session_repository_soft_delete(
         $sql,
         [$session_id]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }
 
 
@@ -1192,5 +1193,5 @@ function training_session_repository_update_status(
             $session_id
         ]
     );
-    return $statement->rowCount() > 0;
+    return db_row_count($statement) > 0;
 }

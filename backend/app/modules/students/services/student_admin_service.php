@@ -19,6 +19,7 @@
  */
 
 require_once __DIR__ . '/../repositories/student_admin_repository.php';
+require_once __DIR__ . '/../../../core/logging/logger.php';
 require_once __DIR__ . '/../../../shared/functions/audit.php';
 
 function student_admin_service_delete( int $student_id, array $admin_user ): array {
@@ -104,7 +105,7 @@ function student_admin_service_delete( int $student_id, array $admin_user ): arr
         if ( @unlink( $path ) ) {
             $removed_files++;
         } else {
-            error_log( 'MASAR student_delete physical file cleanup failed: ' . $path );
+            logger_error( 'MASAR student_delete physical file cleanup failed: ' . $path );
         }
     }
 

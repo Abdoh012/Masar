@@ -125,7 +125,7 @@ function company_approval_service_approve(
 
 
     if (
-        $current_status === 'approved'
+        $current_status === COMPANY_STATUS_APPROVED
     ) {
 
         return [
@@ -148,7 +148,7 @@ function company_approval_service_approve(
     */
 
     if (
-        $current_status !== 'pending'
+        $current_status !== COMPANY_STATUS_PENDING
     ) {
 
         return [
@@ -173,7 +173,7 @@ function company_approval_service_approve(
     $updated =
         company_repository_update_approval_status(
             $company_id,
-            'approved'
+            COMPANY_STATUS_APPROVED
         );
 
 
@@ -247,7 +247,7 @@ function company_approval_service_approve(
                     $company_id,
 
                 'approval_status' =>
-                    'approved',
+                    COMPANY_STATUS_APPROVED,
 
                 'history_recorded' =>
                     false,
@@ -459,7 +459,7 @@ function company_approval_service_reject(
 
 
     if (
-        $current_status === 'rejected'
+        $current_status === COMPANY_STATUS_REJECTED
     ) {
 
         return [
@@ -476,7 +476,7 @@ function company_approval_service_reject(
 
 
     if (
-        $current_status === 'approved'
+        $current_status === COMPANY_STATUS_APPROVED
     ) {
 
         return [
@@ -493,7 +493,7 @@ function company_approval_service_reject(
 
 
     if (
-        $current_status !== 'pending'
+        $current_status !== COMPANY_STATUS_PENDING
     ) {
 
         return [
@@ -518,7 +518,7 @@ function company_approval_service_reject(
     $updated =
         company_repository_update_approval_status(
             $company_id,
-            'rejected'
+            COMPANY_STATUS_REJECTED
         );
 
 
@@ -588,7 +588,7 @@ function company_approval_service_reject(
                     $company_id,
 
                 'approval_status' =>
-                    'rejected',
+                    COMPANY_STATUS_REJECTED,
 
                 'history_recorded' =>
                     false,
@@ -825,7 +825,7 @@ function company_approval_service_get_pending_companies(
 
     $total =
         company_repository_count_by_status(
-            'pending'
+            COMPANY_STATUS_PENDING
         );
 
 
@@ -931,7 +931,7 @@ function company_approval_service_get_rejected_companies(
 
     $total =
         company_repository_count_by_status(
-            'rejected'
+            COMPANY_STATUS_REJECTED
         );
 
 
@@ -1051,7 +1051,7 @@ function company_approval_service_resubmit(
     if (
         ($company['approval_status'] ?? null)
         !==
-        'rejected'
+        COMPANY_STATUS_REJECTED
     ) {
 
         return [
@@ -1076,7 +1076,7 @@ function company_approval_service_resubmit(
     $updated =
         company_repository_update_approval_status(
             $company_id,
-            'pending'
+            COMPANY_STATUS_PENDING
         );
 
 

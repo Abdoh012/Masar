@@ -7,24 +7,26 @@ if (file_exists(__DIR__ . '/../.env')) {
 }
 
 require_once __DIR__ . '/../app/shared/functions/email.php';
+require_once __DIR__ . '/../app/shared/functions/app_config.php';
+require_once __DIR__ . '/../app/core/http/request.php';
 
 // Log basic request info for debugging rewrite/routing issues.
 // SECURITY: only the PATH is logged; the query string is never written,
 // because the Google callback query contains the single-use authorization
 // code and the OAuth state (both must never be logged).
 $reqLog = __DIR__ . '/../storage/logs/request_debug.log';
-$reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$reqPath = parse_url(request_uri(), PHP_URL_PATH) ?: '/';
 $logLine = sprintf(
     "[%s] METHOD=%s PATH=%s SCRIPT_NAME=%s PATH_INFO=%s",
     date('c'),
-    $_SERVER['REQUEST_METHOD'] ?? 'GET',
+    request_method(),
     $reqPath,
     $_SERVER['SCRIPT_NAME'] ?? '-',
     $_SERVER['PATH_INFO'] ?? '-'
 );
 if (str_ends_with($reqPath, '/auth/google/callback')) {
-    $callback_code = trim($_GET['code'] ?? '');
-    $callback_state = trim($_GET['state'] ?? '');
+    $callback_code = trim((string) (request_query('code') ?? ''));
+    $callback_state = trim((string) (request_query('state') ?? ''));
     $logLine .= sprintf(
         ' CALLBACK=1 HAS_CODE=%s CODE_LEN=%d HAS_STATE=%s STATE_LEN=%d REDIRECT_URI=%s',
         $callback_code !== '' ? '1' : '0',
@@ -36,21 +38,21 @@ if (str_ends_with($reqPath, '/auth/google/callback')) {
 }
 @file_put_contents($reqLog, $logLine . "\n", FILE_APPEND);
 
-$app_config = require_once __DIR__ . '/../app/config/app.php';
+$app_config = app_load_config();
 date_default_timezone_set( (string) ( $app_config['timezone'] ?? 'UTC' ) );
 require_once __DIR__ . '/../app/config/constants.php';
-require_once __DIR__ . '/../app/core/http/request.php';
 require_once __DIR__ . '/../app/core/http/response.php';
 require_once __DIR__ . '/../app/core/auth/token.php';
 require_once __DIR__ . '/../app/core/errors/error_handler.php';
 require_once __DIR__ . '/../app/core/errors/exception_handler.php';
 require_once __DIR__ . '/../app/core/middleware/cors.php';
+require_once __DIR__ . '/../app/core/middleware/security_headers.php';
 require_once __DIR__ . '/../app/shared/functions/security.php';
 require_once __DIR__ . '/../app/shared/functions/audit.php';
 
 register_error_handler();
 register_exception_handler();
-security_apply_http_headers();
+middleware_security_headers();
 cors_handle();
 
 // Attempt to authenticate the request from Bearer token or remember cookie.

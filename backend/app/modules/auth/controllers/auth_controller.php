@@ -19,12 +19,15 @@
 |--------------------------------------------------------------------------
 */
 
-$app_config = require_once __DIR__ . '/../../../config/app.php';
+require_once __DIR__ . '/../../../shared/functions/app_config.php';
+$app_config = app_load_config();
 
+require_once __DIR__ . '/../../../core/helpers/env.php';
 require_once __DIR__ . '/../../../core/http/request.php';
 require_once __DIR__ . '/../../../core/http/response.php';
 
 require_once __DIR__ . '/../../../core/auth/auth.php';
+require_once __DIR__ . '/../../../core/middleware/csrf.php';
 require_once __DIR__ . '/../../../shared/functions/recaptcha.php';
 require_once __DIR__ . '/../../../shared/functions/security.php';
 require_once __DIR__ . '/../../../shared/functions/audit.php';
@@ -44,20 +47,6 @@ require_once __DIR__ . '/../validators/auth_validator.php';
 function auth_handle_register(): void
 {
     $data = request_input();
-
-    if (empty($data)) {
-        $raw_input = file_get_contents('php://input');
-        if ($raw_input !== false && trim($raw_input) !== '') {
-            $decoded = json_decode($raw_input, true);
-            if (is_array($decoded)) {
-                $data = $decoded;
-            }
-        }
-    }
-
-    if (empty($data)) {
-        $data = $_POST;
-    }
 
     $identifier = request_ip() ?? 'unknown';
     $rate_limits = [
@@ -161,7 +150,7 @@ function auth_handle_login(): void
     if (isset($result['error']) && $result['error'] === true) {
         security_log_event('login_failed', ['ip' => $identifier, 'message' => $result['message'] ?? 'Invalid credentials.']);
         audit_log_user_action('login_failed', 'user', null, [], ['email' => $data['email'] ?? null, 'ip' => $identifier]);
-        response_error($result['message'] ?? 'Invalid credentials.', $result['status'] ?? 401);
+        response_error($result['message'] ?? MSG_AUTH_INVALID_CREDENTIALS, $result['status'] ?? 401);
         return;
     }
 
@@ -226,7 +215,7 @@ function auth_handle_refresh(): void
     }
 
     if ($refresh_token === '') {
-        response_unauthorized('Refresh token is required.');
+        response_unauthorized(MSG_AUTH_REFRESH_TOKEN_REQUIRED);
     }
 
     /*
@@ -235,19 +224,10 @@ function auth_handle_refresh(): void
      * explicitly supplied in the request body it is not an ambient credential,
      * so the CSRF check is not required.
      */
-    if ($token_source === 'cookie') {
-        $csrf_cookie = request_cookie(csrf_cookie_name());
-        $csrf_header = request_header(csrf_header_name());
-
-        if (
-            !is_string($csrf_cookie) || trim($csrf_cookie) === '' ||
-            !is_string($csrf_header) || trim($csrf_header) === '' ||
-            !hash_equals($csrf_cookie, $csrf_header)
-        ) {
-            response_error('CSRF token validation failed.', 403, [
-                'csrf_token' => ['Invalid or missing CSRF token.'],
-            ]);
-        }
+    if ($token_source === 'cookie' && !csrf_validate_request()) {
+        response_error(MSG_AUTH_CSRF_FAILED, 403, [
+            'csrf_token' => ['Invalid or missing CSRF token.'],
+        ]);
     }
 
     $result = jwt_rotate_refresh_token_atomic($refresh_token);
@@ -256,14 +236,14 @@ function auth_handle_refresh(): void
         $reason = (string) ($result['reason'] ?? 'invalid');
 
         if (in_array($reason, ['reused', 'revoked'], true)) {
-            response_unauthorized('Refresh token has already been used or revoked.');
+            response_unauthorized(MSG_AUTH_REFRESH_TOKEN_REUSED);
         }
 
-        if ($reason === 'user_ineligible') {
+        if ($reason === AUTH_REASON_USER_INELIGIBLE) {
             response_unauthorized('Account is not active.');
         }
 
-        response_unauthorized('Invalid or expired refresh token.');
+        response_unauthorized(MSG_AUTH_REFRESH_TOKEN_INVALID);
     }
 
     $user = $result['user'] ?? [];
@@ -731,7 +711,7 @@ function auth_handle_google_oauth_callback(): void
     // Postman `google_code`/`google_state` variables) and then submitted to this
     // callback as an API/JSON request. The MASAR access token is never placed in
     // this redirect URL.
-    $frontendUrl = rtrim(getenv('FRONTEND_URL'), '/') ?: 'http://localhost:3000';
+    $frontendUrl = rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/') ?: 'http://localhost:3000';
     $successUrl = $frontendUrl . '/auth/google/success'
         . '?code=' . urlencode($code)
         . '&state=' . urlencode($state);

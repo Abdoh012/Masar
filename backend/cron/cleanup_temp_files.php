@@ -8,6 +8,7 @@
  */
 
 declare(strict_types=1);
+require_once __DIR__ . '/../app/core/helpers/date.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -113,7 +114,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 
         echo sprintf(
             "[%s] Deleted %d temporary file(s).%s",
-            date('Y-m-d H:i:s'),
+            date_now(),
             $deletedCount,
             PHP_EOL
         );
@@ -122,7 +123,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
             STDERR,
             sprintf(
                 "[%s] Failed to cleanup temporary files: %s%s",
-                date('Y-m-d H:i:s'),
+                date_now(),
                 $exception->getMessage(),
                 PHP_EOL
             )

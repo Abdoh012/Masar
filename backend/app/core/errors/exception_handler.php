@@ -69,6 +69,10 @@ function masar_exception_handler(
     |--------------------------------------------------------------------------
     */
 
+    if ($status_code === HTTP_INTERNAL_SERVER_ERROR) {
+        response_server_error($message);
+    }
+
     response_error(
         $message,
         $status_code
@@ -111,7 +115,7 @@ function masar_shutdown_handler(): void
     logger_exception($exception);
 
     if (!headers_sent()) {
-        response_error(error_safe_message($exception), 500);
+        response_server_error(error_safe_message($exception));
     }
 }
 
@@ -294,7 +298,7 @@ class NotFoundException
     extends HttpException
 {
     public function __construct(
-        string $message = 'Resource not found.'
+        string $message = MSG_GENERAL_NOT_FOUND
     ) {
 
         parent::__construct(

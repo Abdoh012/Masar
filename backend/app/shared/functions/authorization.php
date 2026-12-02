@@ -6,6 +6,8 @@
  * Centralized RBAC and ownership checks.
  */
 
+require_once __DIR__ . '/../../core/http/response.php';
+
 function auth_role_permissions(): array
 {
     return [

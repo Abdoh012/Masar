@@ -248,17 +248,44 @@ function ws_server_event_message_id(
 }
 
 
+function ws_hub_with_ownership(
+    array $payload,
+    int $viewer_user_id
+): array {
+
+    /*
+     * The same event is delivered to both participants, so `is_own` is
+     * resolved per connection from the authenticated socket user id.
+     */
+
+    if (
+        isset($payload['data']['sender_user_id'])
+    ) {
+
+        $payload['data']['is_own'] =
+            (int) $payload['data']['sender_user_id'] ===
+            (int) $viewer_user_id;
+    }
+
+
+    if (
+        isset($payload['message']['sender_user_id'])
+    ) {
+
+        $payload['message']['is_own'] =
+            (int) $payload['message']['sender_user_id'] ===
+            (int) $viewer_user_id;
+    }
+
+
+    return $payload;
+}
+
+
 function ws_hub_broadcast_event(
     int $conversation_id,
     array $payload
 ): int {
-
-    $json =
-        (string) json_encode(
-            $payload,
-            JSON_UNESCAPED_UNICODE |
-            JSON_UNESCAPED_SLASHES
-        );
 
     $message_id =
         ws_server_event_message_id($payload);
@@ -294,6 +321,17 @@ function ws_hub_broadcast_event(
         if ($message_id <= (int) ($subscription['baseline'] ?? 0)) {
             continue;
         }
+
+
+        $json =
+            (string) json_encode(
+                ws_hub_with_ownership(
+                    $payload,
+                    (int) $connection['user_id']
+                ),
+                JSON_UNESCAPED_UNICODE |
+                JSON_UNESCAPED_SLASHES
+            );
 
 
         ws_hub_send(

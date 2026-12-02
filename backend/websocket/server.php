@@ -27,7 +27,8 @@ if (file_exists(BASE . '.env')) {
     Dotenv\Dotenv::createUnsafeImmutable(BASE)->safeLoad();
 }
 
-$app_config = require BASE . 'app/config/app.php';
+require_once BASE . 'app/shared/functions/app_config.php';
+$app_config = app_load_config();
 
 require_once BASE . 'app/config/constants.php';
 require_once BASE . 'app/core/database/query.php';

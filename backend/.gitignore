@@ -21,7 +21,8 @@
 /storage/uploads/*
 /storage/certificates/*
 
-# Runtime uploads written by app/core/helpers/upload.php
+# Runtime uploads written by the live upload service (legacy comment kept for
+# history; `app/core/http/upload.php` was removed — see docs/HTTP_CORE_*.md)
 /app/storage/uploads/*
 /app/storage/cache/*
 /app/storage/logs/*

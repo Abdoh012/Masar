@@ -26,6 +26,7 @@
  */
 
 require_once __DIR__ . '/../repositories/student_repository.php';
+require_once __DIR__ . '/../../../core/logging/logger.php';
 require_once __DIR__ . '/../../files/repositories/file_repository.php';
 require_once __DIR__ . '/../../files/services/file_upload_service.php';
 require_once __DIR__ . '/../../users/repositories/user_repository.php';
@@ -794,7 +795,7 @@ function student_account_remove_graduation_certificate( array $auth_user ): arra
     $safe = file_upload_service_is_safe_storage_path( $path );
 
     if ( !$safe ) {
-        error_log( 'MASAR graduation certificate removal: refusing to delete unsafe stored path: ' . $path );
+        logger_warning( 'MASAR graduation certificate removal: refusing to delete unsafe stored path: ' . $path );
     } elseif ( is_file( $path ) ) {
         if ( !@unlink( $path ) ) {
             return [ 'error' => true, 'status' => 500, 'message' => 'Unable to delete the graduation certificate file.' ];

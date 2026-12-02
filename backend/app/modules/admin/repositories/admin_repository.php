@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
+require_once __DIR__ . '/../../../core/database/query.php';
 
 /**
  * MASAR - Admin Repository
@@ -484,7 +486,7 @@ class AdminRepository
                     ),
                 'created_at' =>
                     $payload['created_at']
-                    ?? date('Y-m-d H:i:s')
+                    ?? date_now()
             ]
         );
     }
@@ -987,7 +989,7 @@ class AdminRepository
                 $params
             );
 
-        return $statement->rowCount() >= 0;
+        return db_row_count($statement) >= 0;
     }
 
     protected function prepare(

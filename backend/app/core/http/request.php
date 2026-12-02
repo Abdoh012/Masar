@@ -1,38 +1,5 @@
 <?php
-
-/**
- * MASAR HTTP Request Helper
- *
- * Provides a unified way to read HTTP request data.
- */
-
-
-/*
-|--------------------------------------------------------------------------
-| Get HTTP Method
-|--------------------------------------------------------------------------
-*/
-
-function request_method(): string
-{
-    return strtoupper(
-        $_SERVER['REQUEST_METHOD'] ?? 'GET'
-    );
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Check HTTP Method
-|--------------------------------------------------------------------------
-*/
-
-function request_is_method(string $method): bool
-{
-    return request_method() === strtoupper($method);
-}
-
-
+// ====================================================== URI start ============================================
 /*
 |--------------------------------------------------------------------------
 | Get Request URI
@@ -77,10 +44,7 @@ function request_path(): string
     }
 
     foreach ($base_candidates as $base_dir) {
-        if (
-            $path === $base_dir ||
-            str_starts_with($path, $base_dir . '/')
-        ) {
+        if ( $path === $base_dir || str_starts_with($path, $base_dir . '/') ) {
             $path = substr($path, strlen($base_dir));
             break;
         }
@@ -91,7 +55,8 @@ function request_path(): string
     return $path === '' ? '/' : $path;
 }
 
-
+// ====================================================== URI end  ============================================
+// ====================================================== url start  ============================================
 /*
 |--------------------------------------------------------------------------
 | Get Base URL
@@ -110,7 +75,6 @@ function request_base_url(): string
 
     return $scheme . '://' . $host . request_base_path();
 }
-
 
 /*
 |--------------------------------------------------------------------------
@@ -141,17 +105,15 @@ function request_base_path(): string
     return $base_path;
 }
 
-
+// ====================================================== url end  ============================================
+// ============================================== request_query start =========================================
 /*
 |--------------------------------------------------------------------------
 | Get Query Parameter
 |--------------------------------------------------------------------------
 */
 
-function request_query(
-    ?string $key = null,
-    mixed $default = null
-): mixed {
+function request_query( ?string $key = null, mixed $default = null ): mixed {
 
     if ($key === null) {
         return $_GET;
@@ -170,15 +132,9 @@ function request_query(
 |
 */
 
-function request_get(
-    ?string $key = null,
-    mixed $default = null
-): mixed {
+function request_get( ?string $key = null, mixed $default = null ): mixed {
 
-    return request_query(
-        $key,
-        $default
-    );
+    return request_query( $key, $default );
 }
 
 
@@ -188,91 +144,46 @@ function request_get(
 |--------------------------------------------------------------------------
 */
 
-function request_get_int(
-    ?string $key = null,
-    int $default = 0
-): int {
+function request_get_int( ?string $key = null, int $default = 0 ): int {
 
-    $value =
-        request_query(
-            $key
-        );
+    $value = request_query( $key );
 
     if ($value === null || $value === '') {
         return $default;
     }
 
-    $value =
-        filter_var(
-            $value,
-            FILTER_VALIDATE_INT
-        );
+    $value = filter_var( $value, FILTER_VALIDATE_INT );
 
-    return $value === false
-        ? $default
-        : (int) $value;
+    return $value === false ? $default : (int) $value;
 }
 
+// ================================= request_query end =========================================
 
+// ======================================== request_input start =========================================
 /*
 |--------------------------------------------------------------------------
-| Get POST Parameter
+| Get HTTP Method
 |--------------------------------------------------------------------------
 */
 
-function request_post(
-    ?string $key = null,
-    mixed $default = null
-): mixed {
-
-    if ($key === null) {
-        return $_POST;
-    }
-
-    return $_POST[$key] ?? $default;
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Get JSON Body
-|--------------------------------------------------------------------------
-|
-| Reads application/json request body.
-|
-*/
-
-function request_json(): array
+function request_method(): string
 {
-    static $body = null;
-
-    if ($body !== null) {
-        return $body;
-    }
-
-    $raw_input = file_get_contents('php://input');
-
-    if ($raw_input === false || trim($raw_input) === '') {
-        $body = [];
-
-        return $body;
-    }
-
-    $decoded = json_decode($raw_input, true);
-
-    if (json_last_error() !== JSON_ERROR_NONE) {
-        $decoded = null;
-    }
-
-    if (!is_array($decoded)) {
-        $decoded = [];
-    }
-
-    $body = $decoded;
-
-    return $body;
+    return strtoupper( $_SERVER['REQUEST_METHOD'] ?? 'GET' );
 }
 
+
+/*
+|--------------------------------------------------------------------------
+| Get Raw Request Body
+|--------------------------------------------------------------------------
+*/
+
+function request_raw_body(): string
+{
+    $body = file_get_contents('php://input');
+
+    return $body !== false ? $body : '';
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -296,10 +207,7 @@ function request_json(): array
 |
 */
 
-function request_parse_multipart_input(
-    ?string $raw_body = null,
-    ?string $content_type = null
-): bool {
+function request_parse_multipart_input( ?string $raw_body = null, ?string $content_type = null ): bool {
 
     static $parsed_live_request = false;
 
@@ -309,7 +217,7 @@ function request_parse_multipart_input(
         return true;
     }
 
-    $content_type = $content_type ?? (string) ($_SERVER['CONTENT_TYPE'] ?? '');
+    $content_type = $content_type ?? (string) (request_header('Content-Type') ?? '');
 
     if (!is_string($content_type) || !str_contains(strtolower($content_type), 'multipart/form-data')) {
         return false;
@@ -459,6 +367,48 @@ function request_parse_multipart_input(
     return true;
 }
 
+/*
+|--------------------------------------------------------------------------
+| Get JSON Body
+|--------------------------------------------------------------------------
+|
+| Reads application/json request body.
+|
+*/
+
+function request_json(): array
+{
+    static $body = null;
+
+    if ($body !== null) {
+        return $body;
+    }
+
+    $raw_input = request_raw_body();
+
+    if (trim($raw_input) === '') {
+        $body = [];
+
+        return $body;
+    }
+
+    $decoded = json_decode($raw_input, true);
+
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        $decoded = null;
+    }
+
+    if (!is_array($decoded)) {
+        $decoded = [];
+    }
+
+    $body = $decoded;
+
+    return $body;
+}
+
+
+
 
 /*
 |--------------------------------------------------------------------------
@@ -471,16 +421,13 @@ function request_parse_multipart_input(
 |
 */
 
-function request_input(
-    ?string $key = null,
-    mixed $default = null
-): mixed {
+function request_input( ?string $key = null, mixed $default = null ): mixed {
 
     request_parse_multipart_input();
 
     $json = [];
 
-    $content_type = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? ''));
+    $content_type = strtolower((string) (request_header('Content-Type') ?? ''));
 
     /*
      | A multipart body is never JSON; request_parse_multipart_input() has
@@ -488,19 +435,16 @@ function request_input(
      | raw body here would only read it a second time for nothing.
      */
     if (!str_contains($content_type, 'multipart/form-data')) {
-        $raw_input = file_get_contents('php://input');
+        $raw_input = request_raw_body();
 
-        if ($raw_input !== false && trim($raw_input) !== '') {
+        if (trim($raw_input) !== '') {
             $json = request_json();
         }
     }
 
     if ($key === null) {
 
-        return array_merge(
-            $_POST,
-            $json
-        );
+        return array_merge( $_POST, $json );
     }
 
     if (array_key_exists($key, $json)) {
@@ -510,138 +454,13 @@ function request_input(
     return $_POST[$key] ?? $default;
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| Check Input
-|--------------------------------------------------------------------------
-*/
-
-function request_has(string $key): bool
-{
-    $value = request_input(
-        $key,
-        null
-    );
-
-    return $value !== null;
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Get Header
-|--------------------------------------------------------------------------
-*/
-
-function request_header(
-    string $name,
-    mixed $default = null
-): mixed {
-
-    $server_key = 'HTTP_' . strtoupper(
-        str_replace(
-            '-',
-            '_',
-            $name
-        )
-    );
-
-    /*
-    | Content-Type and Content-Length
-    | are handled differently by PHP.
-    */
-
-    if (strtolower($name) === 'content-type') {
-        $server_key = 'CONTENT_TYPE';
-    }
-
-    if (strtolower($name) === 'content-length') {
-        $server_key = 'CONTENT_LENGTH';
-    }
-
-    return $_SERVER[$server_key] ?? $default;
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Get Authorization Header
-|--------------------------------------------------------------------------
-*/
-
-function request_authorization(): ?string
-{
-    $authorization = request_header(
-        'Authorization'
-    );
-
-    if (
-        !is_string($authorization) ||
-        trim($authorization) === ''
-    ) {
-        return null;
-    }
-
-    return $authorization;
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Get Bearer Token
-|--------------------------------------------------------------------------
-*/
-
-function request_bearer_token(): ?string
-{
-    $authorization = request_authorization();
-
-    if ($authorization === null) {
-        return null;
-    }
-
-    if (
-        !preg_match(
-            '/^Bearer\s+(.+)$/i',
-            trim($authorization),
-            $matches
-        )
-    ) {
-        return null;
-    }
-
-    return trim($matches[1]);
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Get Request Cookie
-|--------------------------------------------------------------------------
-*/
-
-function request_cookie(
-    ?string $key = null,
-    mixed $default = null
-): mixed {
-    if ($key === null) {
-        return $_COOKIE;
-    }
-
-    return $_COOKIE[$key] ?? $default;
-}
-
-
 /*
 |--------------------------------------------------------------------------
 | Get Uploaded File
 |--------------------------------------------------------------------------
 */
 
-function request_file(
-    string $key
-): ?array {
+function request_file( string $key ): ?array {
 
     request_parse_multipart_input();
 
@@ -677,14 +496,93 @@ function request_has_file(string $key): bool
 {
     request_parse_multipart_input();
 
-    return isset($_FILES[$key])
-        && is_array($_FILES[$key])
-        && (
-            ($_FILES[$key]['error'] ?? UPLOAD_ERR_NO_FILE)
-            !== UPLOAD_ERR_NO_FILE
-        );
+    return isset($_FILES[$key]) && is_array($_FILES[$key]) && ( ($_FILES[$key]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
 }
 
+// ================================ request_input end =========================================
+// =============================================== auth start =========================================
+
+/*
+|--------------------------------------------------------------------------
+| Get Header
+|--------------------------------------------------------------------------
+*/
+
+function request_header( string $name, mixed $default = null ): mixed {
+
+    $server_key = 'HTTP_' . strtoupper(
+        str_replace( '-', '_', $name )
+    );
+
+    /*
+    | Content-Type and Content-Length
+    | are handled differently by PHP.
+    */
+
+    if (strtolower($name) === 'content-type') {
+        $server_key = 'CONTENT_TYPE';
+    }
+
+    if (strtolower($name) === 'content-length') {
+        $server_key = 'CONTENT_LENGTH';
+    }
+
+    return $_SERVER[$server_key] ?? $default;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Get Authorization Header
+|--------------------------------------------------------------------------
+*/
+
+function request_authorization(): ?string
+{
+    $authorization = request_header( 'Authorization' );
+
+    if ( !is_string($authorization) || trim($authorization) === '' ) {
+        return null;
+    }
+
+    return $authorization;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Get Bearer Token
+|--------------------------------------------------------------------------
+*/
+
+function request_bearer_token(): ?string
+{
+    $authorization = request_authorization();
+
+    if ($authorization === null) {
+        return null;
+    }
+
+    if ( !preg_match( '/^Bearer\s+(.+)$/i', trim($authorization), $matches ) ) {
+        return null;
+    }
+
+    return trim($matches[1]);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Get Request Cookie
+|--------------------------------------------------------------------------
+*/
+
+function request_cookie( ?string $key = null, mixed $default = null ): mixed {
+    if ($key === null) {
+        return $_COOKIE;
+    }
+
+    return $_COOKIE[$key] ?? $default;
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -712,41 +610,6 @@ function request_user_agent(): ?string
 
 /*
 |--------------------------------------------------------------------------
-| Get Content Type
-|--------------------------------------------------------------------------
-*/
-
-function request_content_type(): ?string
-{
-    return request_header(
-        'Content-Type'
-    );
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Check JSON Request
-|--------------------------------------------------------------------------
-*/
-
-function request_is_json(): bool
-{
-    $content_type = request_content_type();
-
-    if (!is_string($content_type)) {
-        return false;
-    }
-
-    return str_contains(
-        strtolower($content_type),
-        'application/json'
-    );
-}
-
-
-/*
-|--------------------------------------------------------------------------
 | Get Route Parameter
 |--------------------------------------------------------------------------
 |
@@ -754,10 +617,7 @@ function request_is_json(): bool
 |
 */
 
-function request_route(
-    ?string $key = null,
-    mixed $default = null
-): mixed {
+function request_route( ?string $key = null, mixed $default = null ): mixed {
 
     $route_parameters = $GLOBALS['route_parameters'] ?? [];
 
@@ -768,18 +628,4 @@ function request_route(
     return $route_parameters[$key] ?? $default;
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| Get Raw Request Body
-|--------------------------------------------------------------------------
-*/
-
-function request_raw_body(): string
-{
-    $body = file_get_contents('php://input');
-
-    return $body !== false
-        ? $body
-        : '';
-}
+// =============================================== auth end =========================================

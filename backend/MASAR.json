@@ -22,7 +22,7 @@
       "",
       "Messaging pagination: GET /conversations/{id}/messages returns the latest 12 messages by default (limit 1-20), ordered chronologically by id. Use before_id for older pages and after_id for newer pages; the response includes a pagination object with limit, has_more, next_before_id and next_after_id. before_id and after_id cannot be combined.",
       "",
-      "WebSocket (separate from these HTTP requests): start `php websocket/server.php` and connect to ws://127.0.0.1:8081/?token={{access_token}}. Send {type:'subscribe',conversation_id:...} after authenticating. The only server event is message.created: {event_id, conversation_id, message_id, sender_user_id, body, created_at}. Messages are persisted only by POST /conversations/{id}/messages; the socket never accepts chat messages and never broadcasts history. Missed messages are recovered with the after_id cursor. See backend/docs/WEBSOCKET.md."
+      "WebSocket (separate from these HTTP requests): start `php websocket/server.php` and connect to ws://127.0.0.1:8081/?token={{access_token}}. Send {type:'subscribe',conversation_id:...} after authenticating. Server events include message.created: {event_id, conversation_id, message_id, sender_user_id, body, created_at, is_own} plus message.updated and message.deleted. is_own is resolved per connection from the authenticated socket user and the message sender. Messages are persisted only by POST /conversations/{id}/messages; the socket never accepts chat messages and never broadcasts history. Missed messages are recovered with the after_id cursor. See backend/docs/WEBSOCKET.md."
     ]
   },
   "item": [
@@ -7841,6 +7841,53 @@
           ]
         },
         {
+          "name": "Get Conversation",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/conversations/{{conversation_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversation_id}}"
+              ]
+            },
+            "description": "Requires Bearer token. Returns ONE conversation by id in the same object shape as an item of List Conversations (student_id, company_id, application_id, student_name, company_name, company_image, training_title, unread_count, last_message, application_status, training, created_at, updated_at) - no pagination wrapper and no messages. Uses the conversation_id collection variable. 401 = unauthenticated; 403 = conversation exists but the authenticated user is not its student or company participant; 404 = conversation not found (a non-numeric id does not match the route); 500 = unexpected database failure with a safe generic message. Read access is preserved after an application withdrawal, like List Messages."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get conversation succeeds\", function () {",
+                  "    pm.expect(pm.response.code).to.eql(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.data).to.have.property('id');",
+                  "    pm.expect(String(json.data.id)).to.eql(pm.collectionVariables.get('conversation_id'));",
+                  "    pm.expect(json.data).to.not.have.property('items');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Create Conversation",
           "request": {
             "method": "POST",
@@ -7979,7 +8026,7 @@
                 }
               ]
             },
-            "description": "Requires Bearer token. Lists messages of a conversation for the authenticated participant. data is a flat array ordered chronologically by id (oldest first); pagination metadata is returned beside it as { limit, has_more, next_before_id, next_after_id }; the top-level conversation object is { id, company: { id, name, image } } (the company profile shown once in the UI). Each message carries is_read, is_edited (1 when edited, 0 when never edited) and created_at/updated_at (updated_at is null unless the message was edited). Default limit is 12, maximum 20. before_id fetches older messages and after_id fetches newer messages, both exclusive of the cursor and both returned chronologically; combining them is a 400. The cursor itself is never included. has_more is computed with a limit+1 read and the extra row is never returned. Legacy offset, order, sender_id, from_date and to_date are still accepted. 401 = unauthenticated; 403 = not a participant; 404 = conversation not found. Reading is unaffected by a withdrawn application. Uses the conversation_id collection variable."
+            "description": "Requires Bearer token. Lists messages of a conversation for the authenticated participant. data is a flat array ordered chronologically by id (oldest first); pagination metadata is returned beside it as { limit, has_more, next_before_id, next_after_id }; the top-level conversation object is { id, company: { id, name, image } } (the company profile shown once in the UI). Each message carries is_read, is_edited (1 when edited, 0 when never edited), created_at/updated_at (updated_at is null unless the message was edited) and is_own (boolean: true when the authenticated user sent the message, false otherwise). Default limit is 12, maximum 20. before_id fetches older messages and after_id fetches newer messages, both exclusive of the cursor and both returned chronologically; combining them is a 400. The cursor itself is never included. has_more is computed with a limit+1 read and the extra row is never returned. Legacy offset, order, sender_id, from_date and to_date are still accepted. 401 = unauthenticated; 403 = not a participant; 404 = conversation not found. Reading is unaffected by a withdrawn application. Uses the conversation_id collection variable."
           },
           "event": [
             {
@@ -7994,6 +8041,10 @@
                   "    pm.expect(json).to.have.property('data');",
                   "    pm.expect(Array.isArray(json.data)).to.eql(true);",
                   "    pm.expect(json.data.length).to.be.at.most(12);",
+                  "    json.data.forEach((message) => {",
+                  "        pm.expect(message).to.have.property('is_own');",
+                  "        pm.expect(typeof message.is_own).to.eql('boolean');",
+                  "    });",
                   "    pm.expect(json).to.have.property('pagination');",
                   "    pm.expect(json.pagination).to.have.property('limit');",
                   "    pm.expect(json.pagination).to.have.property('has_more');",
@@ -8050,7 +8101,7 @@
                 "messages"
               ]
             },
-            "description": "Requires Bearer token. Sends a message to the conversation in the URL; the URL id is authoritative and conversation_id does NOT need to be sent in the body (a differing value is a 422). Required body field: body - trimmed, non-empty, valid UTF-8, max 5000 characters (message and content are accepted aliases). The authenticated user is always the sender: sender_user_id / sender_id / user_id are rejected with 422 when they differ from the token's user. message_type, reply_to_id, attachment_ids, attachments and file_id are not persisted in this phase and are rejected with 422. 201 = message stored in data; 401 = unauthenticated; 403 = not a participant, or the linked application was withdrawn (Messaging is disabled because the training application was withdrawn.); 404 = conversation not found; 422 = validation failure; 500 = unexpected database failure, rolled back, with a safe generic message. The insert and the conversation updated_at update commit in one transaction."
+            "description": "Requires Bearer token. Sends a message to the conversation in the URL; the URL id is authoritative and conversation_id does NOT need to be sent in the body (a differing value is a 422). Required body field: body - trimmed, non-empty, valid UTF-8, max 5000 characters (message and content are accepted aliases). The authenticated user is always the sender: sender_user_id / sender_id / user_id are rejected with 422 when they differ from the token's user. message_type, reply_to_id, attachment_ids, attachments and file_id are not persisted in this phase and are rejected with 422. The stored message in data includes is_own (boolean, true for the authenticated sender). 201 = message stored in data; 401 = unauthenticated; 403 = not a participant, or the linked application was withdrawn (Messaging is disabled because the training application was withdrawn.); 404 = conversation not found; 422 = validation failure; 500 = unexpected database failure, rolled back, with a safe generic message. The insert and the conversation updated_at update commit in one transaction."
           },
           "event": [
             {
@@ -8068,6 +8119,9 @@
                   "    const expectedConversation = pm.collectionVariables.get('conversation_id');",
                   "    pm.test(\"Sent message data is returned for the conversation\", function () {",
                   "        pm.expect(json.data).to.have.property('body');",
+                  "        pm.expect(json.data).to.have.property('is_own');",
+                  "        pm.expect(typeof json.data.is_own).to.eql('boolean');",
+                  "        pm.expect(json.data.is_own).to.eql(true);",
                   "        if (json.data.conversation_id !== undefined && expectedConversation) {",
                   "            pm.expect(String(json.data.conversation_id)).to.eql(expectedConversation);",
                   "        }",
@@ -8124,7 +8178,7 @@
                 "{{message_id}}"
               ]
             },
-            "description": "Requires Bearer token. PATCH /conversations/{conversation_id}/messages/{message_id} edits the body of your OWN message. body is the canonical field (trimmed, non-empty, max 5000 chars; message/content are aliases). The message id and conversation id are both taken from the URL; the sender is re-read from the database. The original id and created_at are preserved; is_edited becomes 1 and updated_at is set. 200 = updated message; 403 = not a participant, not the sender, or the application is withdrawn; 404 = message not found / from another conversation; 422 = validation failure. The message.updated WebSocket event is published after the transaction commits. Uses the conversation_id collection variable and a captured message_id."
+            "description": "Requires Bearer token. PATCH /conversations/{conversation_id}/messages/{message_id} edits the body of your OWN message. body is the canonical field (trimmed, non-empty, max 5000 chars; message/content are aliases). The message id and conversation id are both taken from the URL; the sender is re-read from the database. The original id and created_at are preserved; is_edited becomes 1 and updated_at is set. The returned message includes is_own (boolean, true because only the sender may edit). 200 = updated message; 403 = not a participant, not the sender, or the application is withdrawn; 404 = message not found / from another conversation; 422 = validation failure. The message.updated WebSocket event is published after the transaction commits. Uses the conversation_id collection variable and a captured message_id."
           },
           "event": [
             {
@@ -8138,6 +8192,9 @@
                   "    pm.expect(json.success).to.eql(true);",
                   "    pm.expect(json.data).to.have.property('id');",
                   "    pm.expect(json.data.is_edited).to.eql(1);",
+                  "    pm.expect(json.data).to.have.property('is_own');",
+                  "    pm.expect(typeof json.data.is_own).to.eql('boolean');",
+                  "    pm.expect(json.data.is_own).to.eql(true);",
                   "    pm.expect(json.data).to.have.property('updated_at');",
                   "});",
                   "pm.test(\"Edit preserves the original id\", function () {",

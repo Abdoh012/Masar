@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../../../app/core/helpers/date.php';
 
 require_once __DIR__ . '/../../../shared/functions/security.php';
 require_once __DIR__ . '/../../../shared/functions/audit.php';
@@ -337,7 +338,7 @@ class TrainingAdminService
         $result =
             $this->changeStatus(
                 $trainingId,
-                'closed',
+                TRAINING_STATUS_CLOSED,
                 $context
             );
 
@@ -388,11 +389,11 @@ class TrainingAdminService
             );
 
         $allowedStatuses = [
-            'draft',
+            TRAINING_STATUS_DRAFT,
             'pending',
             'active',
             'inactive',
-            'closed',
+            TRAINING_STATUS_CLOSED,
             'cancelled'
         ];
 
@@ -1693,7 +1694,7 @@ class TrainingAdminService
                 ),
             'metadata' => $metadata,
             'created_at' =>
-                date('Y-m-d H:i:s')
+                date_now()
         ];
 
         try {
