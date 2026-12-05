@@ -4,8 +4,8 @@ import { ArrowRight } from "lucide-react";
 import { DashboardSection } from "@/shared/components/dashboard-section/DashboardSection";
 import { DashboardSectionHeading } from "@/shared/components/dashboard-section/DashboardSectionHeading";
 
-import { calculateTrainingProgress } from "../../lib/training-progress";
-import { formatApplicationDate } from "../my-applications/constants";
+import { formatApplicationDate } from '@/shared/lib/dates';
+import { calculateTrainingProgress } from '../../lib/training-progress';
 import type { ActiveTrainingView } from "../../types";
 import {
   DAYS_REMAINING_LABEL,
@@ -15,7 +15,7 @@ import {
 import { ActiveTrainingCard } from "./ActiveTrainingCard";
 import { NoActiveTraining } from "./NoActiveTraining";
 
-// ActiveTraining: orchestrator — the latest accepted training's run-down, or the
+// ActiveTraining: orchestrator ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the latest accepted training's run-down, or the
 // empty state. The progress bar is derived here, once, from the training's own
 // start/end dates (pure util, no client state), and handed to the card as a
 // plain number. `active` arrives from the dashboard orchestrator, which reads

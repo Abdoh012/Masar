@@ -13,20 +13,20 @@ import { AwaitingResponseNote } from "./AwaitingResponseNote";
 import { PaymentStatusBadge } from "./PaymentStatusBadge";
 import { TrainingFinishedNote } from "./TrainingFinishedNote";
 import {
-  formatApplicationDate,
   formatDurationDays,
   FREE_TRAINING_INFO_LABELS,
   getStatusDate,
   MAY_LEAD_TO_HIRE_LABEL,
   rejectionReasonLabel,
 } from "./constants";
+import { formatApplicationDate } from "@/shared/lib/dates";
 
 interface ApplicationCardProps {
   application: MyApplication;
 }
 
 // Leaf: one application card on the My Applications page (FR-010/012/013).
-// Renders listing/company, a compact meta row (status date + a "Duration ·
+// Renders listing/company, a compact meta row (status date + a "Duration Ã‚Â·
 // 35 days"-style chip stating the training's total term), the badge row
 // (status + Free/Paid pill on
 // Applied/Accepted cards + the "may lead to hire" pill on Applied/Accepted
@@ -34,15 +34,15 @@ interface ApplicationCardProps {
 // Accepted sections leave empty), the conditional rejected-reason panel, and
 // the per-status actions row. The date shown is the current status's own date
 // (accepted/rejected/withdrawn/
-// applied — STATUS_DATE_FIELDS), never the raw applied date for terminal
+// applied Ã¢â‚¬â€ STATUS_DATE_FIELDS), never the raw applied date for terminal
 // statuses. The time signal on Accepted cards is the shared countdown chip:
 // paid trainings run it for the free trial only during the trial's final
-// stretch — while `payment_submitted` is still false and fewer than
+// stretch Ã¢â‚¬â€ while `payment_submitted` is still false and fewer than
 // TRIAL_CRITICAL_DAYS days remain (so the free-days countdown sits right
 // above the payment-info panel, which surfaces on the same condition; bank
 // transfers need lead time, so the details appear before the trial ends). The
 // moment the student has paid, and every free accepted training, the same
-// chip switches to the training's remaining days (backend `remaining_days` —
+// chip switches to the training's remaining days (backend `remaining_days` Ã¢â‚¬â€
 // a countdown, not the fixed duration) below the motivation message; when
 // those remaining days hit 0 a completion note replaces the countdown instead
 // of showing a "0 days remaining" read. Cards flow two-per-row from the
@@ -91,7 +91,7 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
         {application.duration !== null ? (
           <span className="inline-flex items-center gap-1.5 rounded-md bg-neutral-badge-bg px-2 py-0.5 text-xs font-medium text-neutral-badge-fg">
             <Clock className="size-3" />
-            {FREE_TRAINING_INFO_LABELS.duration} ·{" "}
+            {FREE_TRAINING_INFO_LABELS.duration} Ã‚Â·{" "}
             {formatDurationDays(application.duration)}
           </span>
         ) : null}

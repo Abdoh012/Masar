@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
+import { NoSelectionPane } from "@/features/messages";
+
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Messages",
 };
 
-export default function Page() {
-  return (
-    <div className="p-8">
-      <h1 className="font-sans text-xl font-semibold text-navy">Messages</h1>
-    </div>
-  );
+export default function MessagesPage() {
+  return <NoSelectionPane />;
 }

@@ -1,24 +1,35 @@
 import { showSuccess, showError } from "@/shared/lib/notifications";
 import { useActionState, useEffect } from "react";
-import { ActionState } from "@/types/server-action";
+import { ActionState, initialActionState } from "@/types/server-action";
 
-export function useFormFeedBack(
+export function useFormFeedBack<T = unknown>(
   action: (
-    prevData: ActionState | null,
+    prevState: ActionState<T> | null,
     formData: FormData,
-  ) => Promise<ActionState | undefined>,
-  initialState: ActionState | null,
+  ) => Promise<ActionState<T> | undefined>,
+  initialState: ActionState<T> | null,
 ) {
-  const [state, formAction, isPending] = useActionState(
-    (prevState: ActionState | null | undefined, formData: FormData) =>
-      action(prevState ?? null, formData),
-    initialState,
+  // Provide a default initial state if null is passed (for backward compatibility)
+  const effectiveInitialState = (initialState ?? initialActionState) as ActionState<T>;
+
+  // Wrap the action to match useActionState's expected signature:
+  // - prevState is never null at runtime (useActionState passes the previous state)
+  // - return value is never undefined (actions that redirect throw instead)
+  const wrappedAction = async (
+    prevState: ActionState<T>,
+    formData: FormData,
+  ): Promise<ActionState<T>> => {
+    const result = await action(prevState, formData);
+    return result ?? effectiveInitialState;
+  };
+
+  const [state, formAction, isPending] = useActionState<ActionState<T>, FormData>(
+    wrappedAction,
+    effectiveInitialState,
   );
 
   // Handle form feedback
   useEffect(() => {
-    if (!state) return;
-
     // Skip the untouched initial state (an ActionState with nothing to report)
     // so no toast fires on first mount — only after a real submission.
     const hasFeedback =

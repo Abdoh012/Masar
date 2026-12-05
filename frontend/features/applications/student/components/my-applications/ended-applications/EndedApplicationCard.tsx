@@ -9,7 +9,7 @@ interface EndedApplicationCardProps {
 
 // EndedApplicationCard: server leaf for one completed training on the Ended
 // Applications tab. Renders the "Completed" badge, training title + company,
-// the completion date (backend end_date — the day the training finished,
+// the completion date (backend end_date Ã¢â‚¬â€ the day the training finished,
 // formatted via the section's Africa/Cairo short-date helper), a facts panel
 // with the achieved degree and the training specialization (each row hides
 // when the API omits the field), and the View Certificate action. All

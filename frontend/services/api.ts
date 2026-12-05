@@ -7,26 +7,109 @@ import {
   ACCESS_TOKEN_COOKIE,
   SESSION_COOKIES,
   parseSetCookie,
+  type BackendCookie,
 } from "@/shared/lib/authCookies";
 import { deleteCookie, getCookie } from "./cookies";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
-// Clears the whole session. Each delete is guarded individually: Next.js only
-// permits cookie mutation inside Server Actions and Route Handlers, so during
-// a Server Component render deleteCookie() throws — swallowing that keeps the
-// failure distinct from a real API/network failure. The cookies are genuinely
-// removed by the middleware `sessionExpired=1` branch this redirects into,
-// which is always able to write to the response.
+// Clears the whole session. Next.js only permits cookie mutation inside
+// Server Actions and Route Handlers, so during a Server Component render
+// deleteCookie() throws. The cookies are genuinely removed by the middleware
+// sessionExpired=1 branch this redirects into.
 async function clearAuthCookies(): Promise<void> {
   for (const name of SESSION_COOKIES) {
     try {
       await deleteCookie(name);
     } catch {
-      // Mutation isn't permitted in this context; the redirect below routes
+      // Mutation is not permitted in this context; the redirect routes
       // through middleware, which clears the session for real.
     }
+  }
+}
+
+// Result of the shared internal fetch. serverFetch returns only data;
+// serverFetchWithEnvelope returns the full parsed envelope unchanged.
+type DoFetchResult = {
+  ok: boolean;
+  envelope: any;
+  responseCookies: BackendCookie[];
+  status?: number;
+  error?: string;
+  errors?: Record<string, string[]> | undefined;
+  userData?: object;
+  networkFailure?: boolean;
+};
+
+// Single internal request/auth implementation shared by serverFetch and
+// serverFetchWithEnvelope. It performs the HTTP call, applies the Bearer
+// attachment, cache/no-store, parseSetCookie cookie side-channel, the
+// 401-with-token clear-and-redirect, the auth/* exemption, redirect-error
+// propagation, and the stable network-failure message. It does not refresh or
+// retry - that is middleware's job.
+async function doFetch(request: TryCatchRequest): Promise<DoFetchResult> {
+  try {
+    const isFormData = request.body instanceof FormData;
+    const isAuthEndpoint = request.url.startsWith("auth/");
+    const token = await getCookie(ACCESS_TOKEN_COOKIE);
+    const headers: Record<string, string> = {};
+    if (!isFormData) {
+      headers["Content-Type"] = "application/json";
+    }
+    if (token) {
+      headers["Authorization"] = "Bearer " + token;
+    }
+    const fetchOptions = {
+      method: request.method ?? "GET",
+      headers,
+      body: isFormData
+        ? request.body
+        : request.body
+          ? JSON.stringify(request.body)
+          : undefined,
+      cache: request.cache ?? "default",
+    } as RequestInit & { next?: { revalidate: number } };
+    if (request.cache !== "no-store" && request.revalidate !== undefined) {
+      fetchOptions.next = { revalidate: request.revalidate };
+    }
+    const res = await fetch(API_URL + "/" + request.url, fetchOptions);
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      if (res.status === 401 && token && !isAuthEndpoint) {
+        await clearAuthCookies();
+        const message =
+          data?.message || "Your session has expired. Please sign in again.";
+        redirect(
+          "/sign-in?sessionExpired=1&error=" + encodeURIComponent(message)
+        );
+      }
+      return {
+        ok: false,
+        envelope: null,
+        responseCookies: [],
+        status: res.status,
+        error: data?.message || "Invalid data, please try again later",
+        errors: data?.errors || undefined,
+        userData: request.body,
+      };
+    }
+    const resData = await res.json();
+    const responseCookies = parseSetCookie(res);
+    return {
+      ok: true,
+      envelope: resData,
+      responseCookies,
+    };
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    return {
+      ok: false,
+      envelope: null,
+      responseCookies: [],
+      error: "Unable to reach the server, please try again later",
+      networkFailure: true,
+    };
   }
 }
 
@@ -37,79 +120,60 @@ export async function serverFetch({
   cache = "default",
   revalidate,
 }: TryCatchRequest): Promise<TryCatchResponse> {
-  try {
-    const isFormData = body instanceof FormData;
-    const isAuthEndpoint = url.startsWith("auth/");
-
-    // Refreshing an expired access token is middleware's job: only there can the
-    // backend's refresh-token rotation be persisted, because cookies are
-    // immutable during a Server Component render. By the time a request reaches
-    // this layer its cookies already carry a live token, so no token override or
-    // second attempt is needed here.
-    const token = await getCookie(ACCESS_TOKEN_COOKIE);
-
-    const headers: Record<string, string> = {};
-    if (!isFormData) headers["Content-Type"] = "application/json";
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-
-    const fetchOptions = {
-      method,
-      headers,
-      body: isFormData ? body : body ? JSON.stringify(body) : undefined,
-      cache,
-    } as RequestInit & { next?: { revalidate: number } };
-
-    if (cache !== "no-store" && revalidate !== undefined) {
-      fetchOptions.next = { revalidate };
-    }
-
-    const res = await fetch(`${API_URL}/${url}`, fetchOptions);
-
-    if (!res.ok) {
-      // Error bodies aren't guaranteed JSON (e.g. a gateway 502/504 may return
-      // an HTML page); parse defensively so a non-JSON body still yields a
-      // proper error message rather than a network failure.
-      const data = await res.json().catch(() => null);
-
-      // A 401 on a request that carried a Bearer token means the session the
-      // browser is holding is genuinely rejected — revoked, deactivated, or a
-      // rotation that could not be completed. Drop every cookie and bounce to
-      // sign-in with the expired flag so the user is actually logged out rather
-      // than stranded. A 401 on a request sent WITHOUT a token is the endpoint
-      // refusing the call itself (e.g. acting on a record the caller doesn't
-      // own) and must not log anyone out. Auth endpoints opt out so a
-      // wrong-password 401 on login never misfires into a redirect.
-      // redirect() throws NEXT_REDIRECT, which the outer catch re-throws.
-      if (res.status === 401 && token && !isAuthEndpoint) {
-        await clearAuthCookies();
-        const message =
-          data?.message || "Your session has expired. Please sign in again.";
-        redirect(`/sign-in?sessionExpired=1&error=${encodeURIComponent(message)}`);
-      }
-
-      return {
-        success: false,
-        error: data?.message || "Invalid data, please try again later",
-        errors: data?.errors || undefined,
-        userData: body,
-        status: res.status,
-      };
-    }
-
-    const resData = await res.json();
-    const responseCookies = parseSetCookie(res);
-
-    return {
-      success: true,
-      data: resData.data,
-      message: resData.message,
-      ...(responseCookies.length > 0 ? { cookies: responseCookies } : {}),
-    };
-  } catch (error) {
-    if (isRedirectError(error)) throw error;
+  const result = await doFetch({ url, method, body, cache, revalidate });
+  if (!result.ok) {
     return {
       success: false,
-      error: "Unable to reach the server, please try again later",
+      error: result.error,
+      errors: result.errors,
+      userData: result.userData,
+      status: result.status,
     };
   }
+  return {
+    success: true,
+    data: result.envelope?.data,
+    message: result.envelope?.message,
+    ...(result.responseCookies.length > 0
+      ? { cookies: result.responseCookies }
+      : {}),
+  };
+}
+
+export type ServerFetchWithEnvelopeResult<
+  T extends Record<string, unknown>,
+> = {
+  success: true;
+  envelope: T;
+  cookies?: BackendCookie[];
+} | {
+  success: false;
+  status?: number;
+  error: string;
+  errors?: Record<string, string[]>;
+  userData?: object;
+};
+
+export async function serverFetchWithEnvelope<
+  T extends Record<string, unknown>,
+>(
+  request: TryCatchRequest,
+): Promise<ServerFetchWithEnvelopeResult<T>> {
+  const result = await doFetch(request);
+  if (!result.ok) {
+    return {
+      success: false,
+      status: result.status,
+      error: result.error ?? "Invalid data, please try again later",
+      ...(result.errors ? { errors: result.errors } : {}),
+      ...(result.userData ? { userData: result.userData } : {}),
+    };
+  }
+  return {
+    success: true,
+    envelope: result.envelope as T,
+    ...(result.responseCookies.length > 0
+      ? { cookies: result.responseCookies }
+      : {}),
+  };
 }
